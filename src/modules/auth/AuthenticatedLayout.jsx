@@ -1,31 +1,22 @@
-import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { useSWRConfig } from 'swr';
 import AppLayout from '@/components/AppLayout';
 import RequestError from '@/components/RequestError';
 import { getHomePath } from '@/config/access';
+import useSubmit from '@/lib/useSubmit';
 import useAuthRequest from './useAuthRequest';
 
 export default function AuthenticatedLayout({ user, navigation, title, children }) {
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [error, setError] = useState(null);
+  const { isSubmitting: isLoggingOut, error, createSubmitHandler } = useSubmit();
   const { mutate } = useSWRConfig();
   const router = useRouter();
   const request = useAuthRequest();
 
-  async function logout() {
-    setIsLoggingOut(true);
-    setError(null);
-    try {
-      await request('/api/auth/logout', { method: 'POST' });
-      await mutate(() => true, undefined, { revalidate: false });
-      await router.replace('/login');
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setIsLoggingOut(false);
-    }
-  }
+  const logout = createSubmitHandler(async () => {
+    await request('/api/auth/logout', { method: 'POST' });
+    await mutate(() => true, undefined, { revalidate: false });
+    await router.replace('/login');
+  });
 
   return (
     <AppLayout

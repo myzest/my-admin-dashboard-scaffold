@@ -256,6 +256,7 @@ test('admin and ordinary users complete registration, balance and account flows'
     await expect(memberPage.getByText('1.2346', { exact: true })).toBeVisible();
     await memberPage.getByRole('button', { name: 'Сменить язык' }).click();
     await memberPage.getByRole('menuitem', { name: '简体中文' }).click();
+    await expect(memberPage.getByRole('menuitem', { name: '简体中文' })).toBeHidden();
     await memberPage.route('**/api/user/me', (route) =>
       route.fulfill({
         status: 503,
