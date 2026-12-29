@@ -6,12 +6,8 @@ import { formatDateTime } from '@/utils/date';
 import styles from '@/styles/workspace.module.css';
 
 export default function UserTable({
-  data,
-  isLoading,
-  page,
-  pageSize,
+  tableProps,
   hasSearch,
-  onPageChange,
   onEdit,
   onDelete,
   onAdjustBalance,
@@ -104,23 +100,11 @@ export default function UserTable({
 
   return (
     <AdaptiveTable
-      rowKey="id"
+      {...tableProps}
       columns={columns}
-      data={data?.items || []}
-      loading={isLoading}
-      border={false}
       scroll={{ x: columns.reduce((width, column) => width + column.width, 0) }}
-      pagination={{
-        current: page,
-        pageSize,
-        total: data?.pagination.total || 0,
-        showTotal: true,
-        sizeCanChange: true,
-        sizeOptions: [10, 20, 50],
-      }}
-      onChange={({ current, pageSize: nextPageSize }) => onPageChange(current, nextPageSize)}
       noDataElement={
-        isLoading ? (
+        tableProps.loading ? (
           '正在加载…'
         ) : (
           <Empty

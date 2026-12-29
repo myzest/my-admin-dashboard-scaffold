@@ -3,9 +3,10 @@ import { useRouter } from 'next/router';
 import { Alert } from '@arco-design/web-react';
 import { useSWRConfig } from 'swr';
 import AppLayout from '@/components/AppLayout';
+import { getHomePath } from '@/config/access';
 import useAuthRequest from './useAuthRequest';
 
-export default function AuthenticatedLayout({ user, navigation, title, homePath, children }) {
+export default function AuthenticatedLayout({ user, navigation, title, children }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [error, setError] = useState('');
   const { mutate } = useSWRConfig();
@@ -31,7 +32,7 @@ export default function AuthenticatedLayout({ user, navigation, title, homePath,
       user={user}
       navigation={navigation}
       title={title}
-      homePath={homePath}
+      homePath={getHomePath(user)}
       onLogout={logout}
       isLoggingOut={isLoggingOut}
     >

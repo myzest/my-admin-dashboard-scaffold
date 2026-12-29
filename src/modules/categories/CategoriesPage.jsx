@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Button, Input, Message, Space } from '@arco-design/web-react';
 import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
 import usePaginatedList from '@/lib/usePaginatedList';
+import useSubmit from '@/lib/useSubmit';
 import { useAuthRequest } from '@/modules/auth/client';
 import { AdminLayout } from '@/modules/auth/admin/client';
 import ResponsiveModal from '@/components/ResponsiveModal';
@@ -18,54 +19,37 @@ export default function CategoriesPage({ user }) {
   const [search, setSearch] = useState('');
   const [editor, setEditor] = useState(null);
   const [deletingCategory, setDeletingCategory] = useState(null);
-  const [isMutating, setIsMutating] = useState(false);
-  const [mutationError, setMutationError] = useState(null);
+  const { isSubmitting, error, clearError, createSubmitHandler } = useSubmit();
   const request = useAuthRequest();
   const list = usePaginatedList('/api/admin/categories', { search });
 
   function openEditor(category = null) {
-    setMutationError(null);
+    clearError();
     setEditor({ category });
   }
 
   function openDelete(category) {
-    setMutationError(null);
+    clearError();
     setDeletingCategory(category);
   }
 
-  async function saveCategory(values) {
-    setIsMutating(true);
-    setMutationError(null);
-    try {
-      const category = editor.category;
-      await request(category ? `/api/admin/categories/${category.id}` : '/api/admin/categories', {
-        method: category ? 'PUT' : 'POST',
-        body: values,
-      });
-      setEditor(null);
-      message.success(category ? '分类已更新' : '分类已创建');
-      await list.refresh();
-    } catch (requestError) {
-      setMutationError(requestError);
-    } finally {
-      setIsMutating(false);
-    }
-  }
+  const saveCategory = createSubmitHandler(async (values) => {
+    const category = editor.category;
+    await request(category ? `/api/admin/categories/${category.id}` : '/api/admin/categories', {
+      method: category ? 'PUT' : 'POST',
+      body: values,
+    });
+    setEditor(null);
+    message.success(category ? '分类已更新' : '分类已创建');
+    await list.refresh();
+  });
 
-  async function deleteCategory() {
-    setIsMutating(true);
-    setMutationError(null);
-    try {
-      await request(`/api/admin/categories/${deletingCategory.id}`, { method: 'DELETE' });
-      setDeletingCategory(null);
-      message.success('分类已删除');
-      await list.refresh();
-    } catch (requestError) {
-      setMutationError(requestError);
-    } finally {
-      setIsMutating(false);
-    }
-  }
+  const deleteCategory = createSubmitHandler(async () => {
+    await request(`/api/admin/categories/${deletingCategory.id}`, { method: 'DELETE' });
+    setDeletingCategory(null);
+    message.success('分类已删除');
+    await list.refresh();
+  });
 
   function searchCategories(event) {
     event.preventDefault();
@@ -108,12 +92,8 @@ export default function CategoriesPage({ user }) {
         <RequestError error={list.error} onRetry={list.refresh} />
         {!list.error || list.data ? (
           <CategoryTable
-            data={list.data}
-            isLoading={list.isLoading || list.isValidating}
-            page={list.page}
-            pageSize={list.pageSize}
+            tableProps={list.tableProps}
             hasSearch={Boolean(search)}
-            onPageChange={list.changePage}
             onEdit={openEditor}
             onDelete={openDelete}
           />
@@ -123,8 +103,8 @@ export default function CategoriesPage({ user }) {
       {editor ? (
         <CategoryFormModal
           category={editor.category}
-          isSaving={isMutating}
-          error={mutationError}
+          isSaving={isSubmitting}
+          error={error}
           onSubmit={saveCategory}
           onCancel={() => setEditor(null)}
         />
@@ -134,14 +114,9 @@ export default function CategoriesPage({ user }) {
         title="删除分类"
         visible={Boolean(deletingCategory)}
         unmountOnExit
-        maskClosable={false}
-        closable={!isMutating}
-        escToExit={!isMutating}
-        confirmLoading={isMutating}
+        confirmLoading={isSubmitting}
         okText="确认删除"
-        cancelText="取消"
         okButtonProps={{ status: 'danger' }}
-        cancelButtonProps={{ disabled: isMutating }}
         onOk={deleteCategory}
         onCancel={() => setDeletingCategory(null)}
       >
@@ -149,9 +124,7 @@ export default function CategoriesPage({ user }) {
           <p className={styles.description}>
             确认删除“{deletingCategory?.name}”吗？删除后无法恢复。
           </p>
-          {mutationError ? (
-            <Alert type="error" content={mutationError.message} role="alert" />
-          ) : null}
+          {error ? <Alert type="error" content={error.message} role="alert" /> : null}
         </Space>
       </ResponsiveModal>
     </AdminLayout>

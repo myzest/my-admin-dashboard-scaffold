@@ -21,11 +21,7 @@ export default function CategoryFormModal({ category, isSaving, error, onSubmit,
       okText={category ? '保存修改' : '创建分类'}
       confirmLoading={isSaving}
       okButtonProps={{ htmlType: 'submit', form: formId }}
-      cancelButtonProps={{ disabled: isSaving }}
       onCancel={onCancel}
-      maskClosable={false}
-      closable={!isSaving}
-      escToExit={!isSaving}
     >
       {error ? (
         <Alert type="error" content={error.message} role="alert" className={styles.error} />

@@ -10,7 +10,7 @@ import {
   loginSchema,
 } from '../../auth/server.js';
 import { getUserModel } from '../models.js';
-import { createUserAccount, getPublicUser } from '../service.js';
+import { createUserAccount, getLockedUser, getPublicUser } from '../service.js';
 import { createOperationLog } from '../../operation-logs/server.js';
 import {
   initialAdminSchema,
@@ -73,12 +73,7 @@ export async function updateUser(id, values, operatorId) {
   const { username, displayName } = updateUserSchema.parse(values);
   try {
     return await getDatabase().transaction(async (transaction) => {
-      const user = await getUserModel().findOne({
-        where: { id, role: 'user' },
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-      if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+      const user = await getLockedUser({ id, role: 'user' }, transaction);
       const before = pick(user, ['username', 'displayName']);
       await user.update({ username, displayName: displayName || username }, { transaction });
       await createOperationLog(
@@ -97,12 +92,7 @@ export async function updateUser(id, values, operatorId) {
 
 export async function deleteUser(id, operatorId) {
   return getDatabase().transaction(async (transaction) => {
-    const user = await getUserModel().findOne({
-      where: { id, role: 'user' },
-      transaction,
-      lock: transaction.LOCK.UPDATE,
-    });
-    if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+    const user = await getLockedUser({ id, role: 'user' }, transaction);
     // Cascades remove sessions, balance logs and identifying operation logs.
     await user.destroy({ transaction });
     await createOperationLog({ operatorId, action: 'USER_DELETED' }, { transaction });
@@ -116,12 +106,7 @@ export async function updateUserStatus(userId, values, operatorId) {
   return getDatabase().transaction(
     { isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED },
     async (transaction) => {
-      const user = await getUserModel().findOne({
-        where: { id, role: 'user' },
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-      if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+      const user = await getLockedUser({ id, role: 'user' }, transaction);
       const before = { isEnabled: user.isEnabled };
       await user.update({ isEnabled }, { transaction });
       if (!isEnabled) await revokeUserSessions(user.id, { transaction });

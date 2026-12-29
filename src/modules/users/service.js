@@ -42,14 +42,19 @@ export async function authenticateUser({ username, password }, { transaction } =
   return getPublicUser(user);
 }
 
-export async function changeAccountPassword(account, values, { transaction } = {}) {
-  const { currentPassword, newPassword } = changePasswordSchema.parse(values);
+export async function getLockedUser(where, transaction) {
   const user = await getUserModel().findOne({
-    where: account,
+    where,
     transaction,
-    lock: transaction?.LOCK.UPDATE,
+    lock: transaction.LOCK.UPDATE,
   });
   if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+  return user;
+}
+
+export async function changeAccountPassword(account, values, { transaction }) {
+  const { currentPassword, newPassword } = changePasswordSchema.parse(values);
+  const user = await getLockedUser(account, transaction);
   if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
     throw new HttpError(400, 'INVALID_CURRENT_PASSWORD', '原密码不正确', {
       currentPassword: '原密码不正确',
@@ -59,14 +64,9 @@ export async function changeAccountPassword(account, values, { transaction } = {
   return getPublicUser(user);
 }
 
-export async function resetAccountPassword(account, values, { transaction } = {}) {
+export async function resetAccountPassword(account, values, { transaction }) {
   const { newPassword } = resetPasswordSchema.parse(values);
-  const user = await getUserModel().findOne({
-    where: account,
-    transaction,
-    lock: transaction?.LOCK.UPDATE,
-  });
-  if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+  const user = await getLockedUser(account, transaction);
   await user.update({ passwordHash: await bcrypt.hash(newPassword, 12) }, { transaction });
   return getPublicUser(user);
 }

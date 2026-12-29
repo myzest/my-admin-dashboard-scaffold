@@ -8,7 +8,7 @@ import { getUserModel } from '../../src/modules/users/models.js';
 
 export { expect };
 
-// Layout/documentation checks need authentication without using the login suite's IP quota.
+// These browser checks need authentication without using the login suite's IP quota.
 export const test = base.extend({
   adminCookie: [
     async ({}, runTests) => {
@@ -33,4 +33,16 @@ export const test = base.extend({
     },
     { scope: 'worker' },
   ],
+  context: async ({ context, baseURL, adminCookie }, runTest) => {
+    await context.addCookies([
+      {
+        name: 'starter_session',
+        value: adminCookie,
+        url: baseURL,
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+    await runTest(context);
+  },
 });

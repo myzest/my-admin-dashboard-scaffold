@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
-import { Alert, Button, Form, Input, Select, Space } from '@arco-design/web-react';
-import { useSWRConfig } from 'swr';
+import { Alert, Form, Input, Select } from '@arco-design/web-react';
 import { v4 as createOperationId } from 'uuid';
 import { useAuthRequest } from '@/modules/auth/client';
 import RequestError from '@/components/RequestError';
@@ -8,6 +7,7 @@ import ResponsiveModal from '@/components/ResponsiveModal';
 import useFormErrors from '@/components/useFormErrors';
 import { balanceChangeSchema } from '@/modules/users/client';
 import { createFieldRules } from '@/lib/validation';
+import useSubmit from '@/lib/useSubmit';
 import styles from '@/styles/workspace.module.css';
 import {
   createPendingBalanceAdjustment,
@@ -28,11 +28,9 @@ export default function BalanceAdjustmentModal({ operatorId, user, onCancel, onS
   const [storedAdjustment, setStoredAdjustment] = useState(() =>
     getStoredAdjustment(operatorId, user.id),
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const { isSubmitting, error, createSubmitHandler } = useSubmit();
   const form = useFormErrors(error);
   const request = useAuthRequest();
-  const { mutate } = useSWRConfig();
   const pendingAdjustment = storedAdjustment.pending;
 
   function clearPendingAdjustment() {
@@ -40,99 +38,52 @@ export default function BalanceAdjustmentModal({ operatorId, user, onCancel, onS
     setStoredAdjustment({ pending: null, error: null });
   }
 
-  async function adjustBalance(values) {
-    if (isSubmitting || storedAdjustment.error) return;
+  const adjustBalance = createSubmitHandler(async (values) => {
+    if (storedAdjustment.error) return;
     const adjustment = pendingAdjustment || {
       operationId: createOperationId(),
       payload: { ...values, amount: values.amount.trim(), reason: values.reason.trim() },
     };
-    setError(null);
-    try {
-      if (!pendingAdjustment) {
-        createPendingBalanceAdjustment(operatorId, user.id, adjustment);
-        setStoredAdjustment({ pending: adjustment, error: null });
-      }
-    } catch (storageError) {
-      setError(storageError);
-      return;
+    if (!pendingAdjustment) {
+      createPendingBalanceAdjustment(operatorId, user.id, adjustment);
+      setStoredAdjustment({ pending: adjustment, error: null });
     }
 
-    setIsSubmitting(true);
     try {
-      try {
-        await request(`/api/admin/users/${user.id}/balance`, {
-          method: 'POST',
-          body: { ...adjustment.payload, operationId: adjustment.operationId },
-        });
-      } catch (requestError) {
-        setError(requestError);
-        if (
-          [
-            'VALIDATION_ERROR',
-            'INVALID_AMOUNT',
-            'INSUFFICIENT_BALANCE',
-            'BALANCE_LIMIT_EXCEEDED',
-          ].includes(requestError.code)
-        ) {
-          try {
-            clearPendingAdjustment();
-          } catch (storageError) {
-            setError(storageError);
-          }
-        }
-        return;
-      }
-      try {
+      await request(`/api/admin/users/${user.id}/balance`, {
+        method: 'POST',
+        body: { ...adjustment.payload, operationId: adjustment.operationId },
+      });
+    } catch (requestError) {
+      if (
+        [
+          'VALIDATION_ERROR',
+          'INVALID_AMOUNT',
+          'INSUFFICIENT_BALANCE',
+          'BALANCE_LIMIT_EXCEEDED',
+        ].includes(requestError.code)
+      ) {
         clearPendingAdjustment();
-      } catch (storageError) {
-        setError(storageError);
-        return;
       }
-      await mutate(
-        (key) => typeof key === 'string' && key.startsWith('/api/admin/balance-logs'),
-        undefined,
-        { revalidate: false, throwOnError: false },
-      );
-      await onSuccess();
-    } finally {
-      setIsSubmitting(false);
+      throw requestError;
     }
-  }
+    clearPendingAdjustment();
+    await onSuccess();
+  });
 
   return (
     <ResponsiveModal
       visible
       title="调整余额"
-      footer={
-        <Space>
-          <Button onClick={onCancel} disabled={isSubmitting}>
-            取消
-          </Button>
-          {pendingAdjustment ? (
-            <Button
-              type="primary"
-              loading={isSubmitting}
-              onClick={() => adjustBalance(pendingAdjustment.payload)}
-            >
-              重试本次调整
-            </Button>
-          ) : (
-            <Button
-              type="primary"
-              htmlType="submit"
-              form={formId}
-              loading={isSubmitting}
-              disabled={Boolean(storedAdjustment.error)}
-            >
-              确认调整
-            </Button>
-          )}
-        </Space>
+      confirmLoading={isSubmitting}
+      okText={pendingAdjustment ? '重试本次调整' : '确认调整'}
+      okButtonProps={
+        pendingAdjustment
+          ? undefined
+          : { htmlType: 'submit', form: formId, disabled: Boolean(storedAdjustment.error) }
       }
+      onOk={pendingAdjustment ? () => adjustBalance(pendingAdjustment.payload) : undefined}
       onCancel={onCancel}
-      maskClosable={false}
-      closable={!isSubmitting}
-      escToExit={!isSubmitting}
     >
       <p className={styles.description}>
         {user.username} · 当前余额 {user.balance}

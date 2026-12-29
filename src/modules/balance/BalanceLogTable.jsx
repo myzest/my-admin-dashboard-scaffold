@@ -43,32 +43,13 @@ export const balanceLogColumns = [
   },
 ];
 
-export default function BalanceLogTable({
-  data,
-  isLoading,
-  page,
-  pageSize,
-  columns = balanceLogColumns,
-  onPageChange,
-}) {
+export default function BalanceLogTable({ tableProps, columns = balanceLogColumns }) {
   return (
     <AdaptiveTable
-      rowKey="id"
+      {...tableProps}
       columns={columns}
-      data={data?.items || []}
-      loading={isLoading}
-      border={false}
       scroll={{ x: columns.reduce((width, column) => width + column.width, 0) }}
-      pagination={{
-        current: page,
-        pageSize,
-        total: data?.pagination.total || 0,
-        showTotal: true,
-        sizeCanChange: true,
-        sizeOptions: [10, 20, 50],
-      }}
-      onChange={({ current, pageSize: nextPageSize }) => onPageChange(current, nextPageSize)}
-      noDataElement={isLoading ? '正在加载…' : <Empty description="暂无余额变动记录。" />}
+      noDataElement={tableProps.loading ? '正在加载…' : <Empty description="暂无余额变动记录。" />}
     />
   );
 }

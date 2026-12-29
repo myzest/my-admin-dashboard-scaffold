@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { test, expect } from '@playwright/test';
+import { setRegistration } from '../helpers/registration.js';
 
 test('a rejected registration keeps the entered account fields', async ({ page, browser }) => {
   const username = `duplicate_${randomUUID().slice(0, 8)}`;
@@ -18,13 +19,7 @@ test('a rejected registration keeps the entered account fields', async ({ page, 
     const settings = await page.request.get('/api/admin/settings/registration');
     expect(settings.status()).toBe(200);
     previousRegistration = (await settings.json()).data.allowRegistration;
-    expect(
-      (
-        await page.request.put('/api/admin/settings/registration', {
-          data: { allowRegistration: true },
-        })
-      ).status(),
-    ).toBe(200);
+    await setRegistration(page, true);
     const created = await page.request.post('/api/admin/users', { data: { username, password } });
     expect(created.status()).toBe(201);
     userId = (await created.json()).data.id;
@@ -45,13 +40,7 @@ test('a rejected registration keeps the entered account fields', async ({ page, 
     await expect(guestPage.getByLabel('显示名称', { exact: true })).toHaveValue('保留填写的名称');
     await expect(guestPage.getByLabel('密码', { exact: true })).toHaveValue(password);
 
-    expect(
-      (
-        await page.request.put('/api/admin/settings/registration', {
-          data: { allowRegistration: false },
-        })
-      ).status(),
-    ).toBe(200);
+    await setRegistration(page, false);
     await guestPage.getByLabel('用户名', { exact: true }).fill(`${username}_closed`);
     await guestPage.getByRole('button', { name: '创建账号', exact: true }).click();
     await expect(guestPage.getByText('当前未开放注册，请联系管理员创建账号。')).toBeVisible();
@@ -59,13 +48,7 @@ test('a rejected registration keeps the entered account fields', async ({ page, 
   } finally {
     try {
       if (typeof previousRegistration === 'boolean') {
-        expect(
-          (
-            await page.request.put('/api/admin/settings/registration', {
-              data: { allowRegistration: previousRegistration },
-            })
-          ).status(),
-        ).toBe(200);
+        await setRegistration(page, previousRegistration);
       }
       if (userId) {
         expect(

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Button, Form, Message, Spin, Switch } from '@arco-design/web-react';
 import useSWR from 'swr';
 import { useAuthRequest } from '@/modules/auth/client';
@@ -7,33 +6,25 @@ import PageHeader from '@/components/PageHeader';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import { createFieldRules } from '@/lib/validation';
+import useSubmit from '@/lib/useSubmit';
 import { registrationSettingsSchema } from './schema';
 import styles from '@/styles/workspace.module.css';
 
 export default function SettingsPage({ user }) {
   const [message, messageHolder] = Message.useMessage();
-  const [isSaving, setIsSaving] = useState(false);
-  const [saveError, setSaveError] = useState(null);
+  const { isSubmitting, error: saveError, createSubmitHandler } = useSubmit();
   const form = useFormErrors(saveError);
   const request = useAuthRequest();
   const { data, error, isLoading, mutate } = useSWR('/api/admin/settings/registration');
 
-  async function saveSettings(values) {
-    setIsSaving(true);
-    setSaveError(null);
-    try {
-      const result = await request('/api/admin/settings/registration', {
-        method: 'PUT',
-        body: values,
-      });
-      await mutate(result, { revalidate: false });
-      message.success('注册设置已保存');
-    } catch (requestError) {
-      setSaveError(requestError);
-    } finally {
-      setIsSaving(false);
-    }
-  }
+  const saveSettings = createSubmitHandler(async (values) => {
+    const result = await request('/api/admin/settings/registration', {
+      method: 'PUT',
+      body: values,
+    });
+    await mutate(result, { revalidate: false });
+    message.success('注册设置已保存');
+  });
 
   return (
     <AdminLayout user={user}>
@@ -53,7 +44,7 @@ export default function SettingsPage({ user }) {
               layout="vertical"
               initialValues={data}
               onSubmit={saveSettings}
-              disabled={isSaving}
+              disabled={isSubmitting}
             >
               <Form.Item
                 label="允许自行注册"
@@ -63,7 +54,7 @@ export default function SettingsPage({ user }) {
               >
                 <Switch checkedText="开" uncheckedText="关" aria-label="允许自行注册" />
               </Form.Item>
-              <Button type="primary" htmlType="submit" loading={isSaving}>
+              <Button type="primary" htmlType="submit" loading={isSubmitting}>
                 保存设置
               </Button>
             </Form>

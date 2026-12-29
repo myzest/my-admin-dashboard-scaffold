@@ -19,15 +19,7 @@ export default function UserBalanceLogsPage({ user }) {
       </PageHeader>
       <section className={`${styles.panel} ${styles.listPanel}`} aria-label="余额日志列表">
         <RequestError error={list.error} onRetry={list.refresh} />
-        {!list.error || list.data ? (
-          <BalanceLogTable
-            data={list.data}
-            isLoading={list.isLoading || list.isValidating}
-            page={list.page}
-            pageSize={list.pageSize}
-            onPageChange={list.changePage}
-          />
-        ) : null}
+        {!list.error || list.data ? <BalanceLogTable tableProps={list.tableProps} /> : null}
       </section>
     </UserLayout>
   );

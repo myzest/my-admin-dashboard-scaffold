@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { site } from '../../src/config/site.js';
 import { expectListRefreshRecovery } from '../helpers/refresh.js';
+import { setRegistration } from '../helpers/registration.js';
 
 test('admin and ordinary users complete registration, balance and account flows', async ({
   page,
@@ -37,10 +38,7 @@ test('admin and ordinary users complete registration, balance and account flows'
     expect(settingResponse.status()).toBe(200);
     previousRegistration = (await settingResponse.json()).data.allowRegistration;
     expect(typeof previousRegistration).toBe('boolean');
-    const closed = await page.request.put('/api/admin/settings/registration', {
-      data: { allowRegistration: false },
-    });
-    expect(closed.status()).toBe(200);
+    await setRegistration(page, false);
 
     await page.getByRole('button', { name: '新增用户', exact: true }).click();
     const dialog = page.getByRole('dialog');
@@ -353,7 +351,10 @@ test('admin and ordinary users complete registration, balance and account flows'
     await expect(memberPage).toHaveURL('/user/dashboard');
     await expect(memberPage.getByText('1.2345', { exact: true })).toBeVisible();
 
-    await page.goto('/admin/users');
+    await page.goto('/admin/operation-logs');
+    const userHistory = page.getByText(`用户 #${userId}`, { exact: true });
+    await expect(userHistory.first()).toBeVisible();
+    await page.getByRole('menuitem', { name: '用户管理', exact: true }).click();
     await row.getByRole('button', { name: '更多', exact: true }).click();
     await page.getByRole('menuitem', { name: '删除', exact: true }).click();
     await expect(dialog).toContainText('1.2345');
@@ -361,6 +362,11 @@ test('admin and ordinary users complete registration, balance and account flows'
     await expect(dialog).toBeHidden();
     await expect(row).toHaveCount(0);
     ids.delete(userId);
+    await page.getByRole('menuitem', { name: '操作日志', exact: true }).click();
+    await expect(
+      page.getByRole('region', { name: '表格内容' }).getByRole('row').first(),
+    ).toContainText('已删除用户');
+    await expect(userHistory).toHaveCount(0);
     expect((await memberPage.request.get('/api/user/me')).status()).toBe(401);
     await memberPage.goto('/user/dashboard');
     await expect(memberPage).toHaveURL('/login');
@@ -388,10 +394,7 @@ test('admin and ordinary users complete registration, balance and account flows'
   } finally {
     try {
       if (typeof previousRegistration === 'boolean') {
-        const restored = await page.request.put('/api/admin/settings/registration', {
-          data: { allowRegistration: previousRegistration },
-        });
-        expect(restored.status()).toBe(200);
+        await setRegistration(page, previousRegistration);
       }
       for (const id of ids) {
         const removed = await page.request.delete(`/api/admin/users/${id}`, { data: {} });

@@ -3,16 +3,7 @@ import AdaptiveTable from '@/components/AdaptiveTable';
 import ExpandableText from '@/components/ExpandableText';
 import { formatDateTime } from '@/utils/date';
 
-export default function CategoryTable({
-  data,
-  isLoading,
-  page,
-  pageSize,
-  hasSearch,
-  onPageChange,
-  onEdit,
-  onDelete,
-}) {
+export default function CategoryTable({ tableProps, hasSearch, onEdit, onDelete }) {
   const columns = [
     {
       title: '分类名称',
@@ -60,23 +51,11 @@ export default function CategoryTable({
 
   return (
     <AdaptiveTable
-      rowKey="id"
+      {...tableProps}
       columns={columns}
-      data={data ? data.items : []}
-      loading={isLoading}
-      border={false}
       scroll={{ x: 850 }}
-      pagination={{
-        current: page,
-        pageSize,
-        total: data ? data.pagination.total : 0,
-        showTotal: true,
-        sizeCanChange: true,
-        sizeOptions: [10, 20, 50],
-      }}
-      onChange={({ current, pageSize: nextPageSize }) => onPageChange(current, nextPageSize)}
       noDataElement={
-        isLoading ? (
+        tableProps.loading ? (
           '正在加载…'
         ) : (
           <Empty

@@ -93,6 +93,13 @@ export async function requireUser(req, res, role = null) {
   return user;
 }
 
+export async function getGuestPageProps({ req, res }) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const user = await getCurrentUser(req, res);
+  if (user) return { redirect: { destination: getHomePath(user), permanent: false } };
+  return { props: {} };
+}
+
 export async function requirePageAuth({ req, res }, { role = null } = {}) {
   res.setHeader('Cache-Control', 'private, no-store');
   const user = await getCurrentUser(req, res);

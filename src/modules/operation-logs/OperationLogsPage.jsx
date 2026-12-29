@@ -143,22 +143,10 @@ export default function OperationLogsPage({ user }) {
         <RequestError error={list.error} onRetry={list.refresh} />
         {!list.error || list.data ? (
           <AdaptiveTable
-            rowKey="id"
+            {...list.tableProps}
             columns={columns}
-            data={list.data?.items || []}
-            loading={list.isLoading || list.isValidating}
-            border={false}
             tableLayoutFixed
             scroll={{ x: columns.reduce((width, column) => width + column.width, 0) }}
-            pagination={{
-              current: list.page,
-              pageSize: list.pageSize,
-              total: list.data?.pagination.total || 0,
-              showTotal: true,
-              sizeCanChange: true,
-              sizeOptions: [10, 20, 50],
-            }}
-            onChange={({ current, pageSize }) => list.changePage(current, pageSize)}
             noDataElement={
               list.isLoading ? '正在加载…' : <Empty description="没有符合条件的操作日志。" />
             }

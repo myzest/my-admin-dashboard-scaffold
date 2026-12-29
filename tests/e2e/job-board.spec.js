@@ -5,18 +5,6 @@ const BOARD_PATH = '/api/admin/bull-board';
 const STATUS_PATTERN = '**/api/admin/bull-board/_status';
 const FRAME_SELECTOR = 'iframe[title="Bull Board 后台任务面板"]';
 
-test.beforeEach(async ({ page, baseURL, adminCookie }) => {
-  await page.context().addCookies([
-    {
-      name: 'starter_session',
-      value: adminCookie,
-      url: baseURL,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
-});
-
 async function openBoard(page) {
   await page.goto('/admin/jobs');
   await expect(page.getByRole('region', { name: '后台任务面板', exact: true })).toBeVisible();

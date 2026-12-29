@@ -75,14 +75,7 @@ export default function AdminBalanceLogsPage({ user }) {
         </ListToolbar>
         <RequestError error={list.error} onRetry={list.refresh} />
         {!list.error || list.data ? (
-          <BalanceLogTable
-            data={list.data}
-            isLoading={list.isLoading || list.isValidating}
-            page={list.page}
-            pageSize={list.pageSize}
-            columns={columns}
-            onPageChange={list.changePage}
-          />
+          <BalanceLogTable tableProps={list.tableProps} columns={columns} />
         ) : null}
       </section>
     </AdminLayout>

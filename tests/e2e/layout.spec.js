@@ -6,10 +6,7 @@ test.beforeAll(async () => {
   await mkdir('.local/screenshots', { recursive: true });
 });
 
-test.beforeEach(async ({ context, baseURL, page, adminCookie }) => {
-  await context.addCookies([
-    { name: 'starter_session', value: adminCookie, url: baseURL, httpOnly: true, sameSite: 'Lax' },
-  ]);
+test.beforeEach(async ({ page }) => {
   await page.route('**/api/admin/users?*', (route) => {
     const query = new URL(route.request().url()).searchParams;
     const pageNumber = Number(query.get('page'));
@@ -241,18 +238,19 @@ test('ordinary pages and sidebar scroll independently while guest forms remain r
       json: { status: true, data: { allowRegistration: true }, error: {} },
     }),
   );
-  for (const path of ['/login', '/register']) {
+  for (const [path, title, buttonLabel] of [
+    ['/login', '登录', '登录'],
+    ['/register', '注册', '创建账号'],
+  ]) {
     await page.goto(path);
+    await expect(page).toHaveTitle(`${title} · ${site.name}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
-    await page
-      .getByRole('button', { name: path === '/login' ? '登录' : '创建账号', exact: true })
-      .scrollIntoViewIfNeeded();
-    await expect(
-      page.getByRole('button', { name: path === '/login' ? '登录' : '创建账号', exact: true }),
-    ).toBeInViewport({ ratio: 1 });
+    const button = page.getByRole('button', { name: buttonLabel, exact: true });
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport({ ratio: 1 });
   }
 });
 

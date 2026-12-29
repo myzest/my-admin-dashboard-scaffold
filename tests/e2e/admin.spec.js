@@ -68,6 +68,9 @@ test('administrator completes CRUD, error recovery, pagination and logout', asyn
     await page.getByRole('button', { name: '查询', exact: true }).click();
     await expect(row).toBeVisible();
 
+    // Only count this test's records when verifying the last-page fallback.
+    await page.getByLabel('搜索分类名称').fill(name);
+    await page.getByRole('button', { name: '查询', exact: true }).click();
     for (let index = 0; index < 10; index++) {
       const response = await page.request.post('/api/admin/categories', {
         data: { name: `服务公告-${name}-${index}`, description: '分类分页验证' },
@@ -101,6 +104,8 @@ test('administrator completes CRUD, error recovery, pagination and logout', asyn
       'aria-current',
       'true',
     );
+    await expect(page.getByLabel('第 2 页', { exact: true })).toHaveCount(0);
+    await expect(page.locator('.arco-pagination')).toContainText('共 10 条');
 
     await page.goto('/admin/operation-logs');
     await expect(page.getByRole('heading', { name: '操作日志', exact: true })).toBeVisible();

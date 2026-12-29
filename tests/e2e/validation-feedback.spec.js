@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { submitTwice } from '../helpers/submit.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/auth/registration', (route) =>
@@ -38,8 +39,9 @@ test('server field errors stay with registered fields, preserve input and clear 
   });
   const form = page.locator('#register-form');
   const submit = page.getByRole('button', { name: '创建账号', exact: true });
-  await submit.click();
+  await submitTwice(form);
   await expect(usernameItem.getByRole('alert')).toHaveText('用户名已存在');
+  expect(attempts).toBe(1);
   await expect(page.locator('.arco-alert')).toContainText('用户名已存在');
   for (const [label, value] of Object.entries(values)) {
     await expect(page.getByLabel(label, { exact: true })).toHaveValue(value);

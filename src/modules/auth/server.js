@@ -3,6 +3,7 @@ export {
   logout,
   register,
   getCurrentUser,
+  getGuestPageProps,
   requireUser,
   requirePageAuth,
 } from './service.js';

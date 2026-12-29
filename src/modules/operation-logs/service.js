@@ -53,7 +53,7 @@ export async function createOperationLog(
     const next = after?.[field] ?? null;
     if (previous !== next) changes[field] = { before: previous, after: next };
   }
-  const log = await getOperationLogModel().create(
+  await getOperationLogModel().create(
     {
       operatorId: operator.id,
       operatorUsername: operator.username,
@@ -65,7 +65,6 @@ export async function createOperationLog(
     },
     { transaction },
   );
-  return getPublicOperationLog(log);
 }
 
 export async function listOperationLogs(query) {

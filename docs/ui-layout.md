@@ -6,7 +6,7 @@
 
 页面和面板标题统一只展示标题及必要操作，不附带简短说明；登录、注册面板沿用这一规则。
 
-`PageHeader` 同时设置页面标题和“标题 · 站点名称”格式的浏览器文档标题。使用它的路由直接重导出业务页面，并保留各自的 `getServerSideProps` 鉴权与数据准备。
+`PageHeader` 同时设置页面标题和“标题 · 站点名称”格式的浏览器文档标题。登录、注册页由 `AuthPanel` 分别设置面板标题和文档标题，两个路由复用 `getGuestPageProps` 处理已登录用户的跳转。
 
 | 视口宽度   | 导航默认行为                   |
 | ---------- | ------------------------------ |
@@ -24,17 +24,11 @@
 
 ```jsx
 <section className={`${styles.panel} ${styles.listPanel}`}>
-  <ListToolbar actions={<Button onClick={refresh}>刷新</Button>}>{/* 筛选表单 */}</ListToolbar>
-  <RequestError error={error} onRetry={refresh} />
-  <AdaptiveTable
-    rowKey="id"
-    columns={columns}
-    data={data.items}
-    loading={isLoading}
-    scroll={{ x: 1000 }}
-    pagination={{ current: page, pageSize, total: data.pagination.total }}
-    onChange={({ current, pageSize }) => changePage(current, pageSize)}
-  />
+  <ListToolbar actions={<Button onClick={list.refresh}>刷新</Button>}>{/* 筛选表单 */}</ListToolbar>
+  <RequestError error={list.error} onRetry={list.refresh} />
+  {!list.error || list.data ? (
+    <AdaptiveTable {...list.tableProps} columns={columns} scroll={{ x: 1000 }} />
+  ) : null}
 </section>
 ```
 
@@ -47,13 +41,16 @@
 
 Arco 会合并自定义组件定义，因此表头/表体的 `components` 配置定义为模块常量，避免表体被重新挂载导致滚动位置丢失；公共组件统一管理这份配置。分页可能延后挂载，使用节点 ref 在挂载后重新订阅尺寸变化。
 
-列表页面通过 `src/lib/usePaginatedList.js` 共用 SWR 请求、分页、末页回退和刷新。各页面传入自己的 API 与已应用筛选条件，继续维护筛选草稿和 URL 同步；查询时调用 `setPage(1)`，翻页调用 `changePage`。刷新失败保留已有数据，改变每页条数回到第一页。
+列表页面通过 `src/lib/usePaginatedList.js` 共用 SWR 请求、分页、末页回退和刷新。`list.tableProps` 提供数据、加载状态和分页交互。各页面传入自己的 API 与已应用筛选条件，按需维护筛选草稿和 URL 同步。查询和改变每页条数时回到第一页。
+
+`list.refresh()` 刷新当前列表，并让同一接口其他分页和筛选条件下的查询在下次显示时重新取数。删除末页最后一条后回到新的末页，即使刚访问过也会重新请求。刷新失败保留已有数据，列表加载不阻塞下一次表单操作。调账成功后清除管理员余额日志缓存；删除用户后同时清除余额日志和操作日志缓存。
 
 ## 配套组件
 
 - `ListToolbar`：桌面直接显示筛选；移动端点击“筛选”展开条件区，再次点击“收起筛选”隐藏条件区。输入先作为草稿，点击“查询”后才请求数据、回到第一页并更新条件数量；收起和再次展开保留草稿与已应用条件。查询后保留展开状态。清空输入再查询即可取消条件，操作日志还可使用“重置”清空全部条件。
 - `ExpandableText`：点击或键盘激活查看完整内容，弹层支持长文本换行与内部滚动。Escape 或表体滚动时关闭弹层；点击按钮时显式聚焦，保证 Safari 也能接收 Escape。
-- `ResponsiveModal`：弹窗宽度受视口限制，标题和按钮区保持可见，表单内容内部滚动。表单按钮放在 `footer`，通过 `form` 属性连接表单，保留提交、校验和加载状态。通过 Arco 的 `getChildrenPopupContainer` 将 Select 等子弹层挂到 `document.body`，避免被内容滚动区裁切。
+- `ResponsiveModal`：弹窗宽度受视口限制，标题和按钮区保持可见，表单内容内部滚动。默认点击遮罩不关闭弹窗，也不移走焦点；`confirmLoading` 期间禁用取消、隐藏关闭按钮并禁用 Escape。使用 `okButtonProps` 的 `form` 属性连接表单，调账重试则通过 `onOk` 复用原操作编号和参数。通过 Arco 的 `getChildrenPopupContainer` 将 Select 等子弹层挂到 `document.body`，避免被内容滚动区裁切。
+- `useSubmit`：在执行业务回调前同步锁定提交，避免按钮禁用生效前的重复请求。回调结束后释放锁，失败时保留错误供表单展示。注册只在服务端返回 `REGISTRATION_CLOSED` 时重新读取开关；调账先保存恢复记录再发送，结果不明时保留记录，不生成新的操作编号。
 
 用户表的编辑、调整余额保留直接入口，其余操作进入“更多”。菜单支持 Escape 关闭，表体滚动时关闭。日志菜单项用 Next.js `Link` 作为 `Menu.Item` 的 wrapper，并显式覆盖 Arco 默认的 `onKeyDown`，让 Enter 触发原生链接点击，保留客户端导航和新标签打开能力。金额保留原始四位小数字符串、右对齐，并预留完整显示宽度。
 
@@ -71,6 +68,8 @@ Arco 会合并自定义组件定义，因此表头/表体的 `components` 配置
 删除了公共表格中无人使用的自定义组件合并、分组列递归和重复测量依赖，以及失去调用方的 `.menuLink` 样式。精简部分净减 19 行，不计错误修复、回归测试和文档变更。
 
 ## 验证与边界
+
+`tests/e2e/submissions.spec.js` 覆盖提交中点击遮罩、失败后 Escape 关闭、重复调账只记一笔及立即返回余额日志。`admin.spec.js` 校验删除末页唯一记录后的页码和总数，`users.spec.js` 校验删除用户后返回操作日志不再显示该用户的历史，`validation-feedback.spec.js` 校验重复注册请求被拦截、编辑后可再次提交。
 
 `tests/e2e/layout.spec.js` 覆盖桌面/移动/平板切换、少量与空数据、表头横向同步、刷新/翻页、错误提示后的高度重算、筛选收起、菜单 Escape 与焦点恢复、矮屏弹窗及下拉选项、日志菜单键盘激活、滚动时关闭浮层、主内容和左栏独立滚动、登录/注册的小屏可达性。接口文档测试补充锚点定位与移动导航回归。
 

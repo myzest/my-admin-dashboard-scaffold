@@ -1,23 +1,2 @@
-import Head from 'next/head';
-import { site } from '@/config/site';
-import { RegisterForm } from '@/modules/auth/client';
-import { getCurrentUser } from '@/modules/auth/server';
-import { getHomePath } from '@/config/access';
-
-export default function RegisterPage() {
-  return (
-    <>
-      <Head>
-        <title>{`注册 · ${site.name}`}</title>
-      </Head>
-      <RegisterForm />
-    </>
-  );
-}
-
-export async function getServerSideProps({ req, res }) {
-  res.setHeader('Cache-Control', 'private, no-store');
-  const user = await getCurrentUser(req, res);
-  if (user) return { redirect: { destination: getHomePath(user), permanent: false } };
-  return { props: {} };
-}
+export { RegisterForm as default } from '@/modules/auth/client';
+export { getGuestPageProps as getServerSideProps } from '@/modules/auth/server';

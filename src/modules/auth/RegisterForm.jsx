@@ -1,9 +1,9 @@
-import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Alert, Button, Form, Spin } from '@arco-design/web-react';
 import useSWR from 'swr';
 import { request } from '@/lib/request';
+import useSubmit from '@/lib/useSubmit';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import AccountFields from './AccountFields';
@@ -12,27 +12,22 @@ import styles from './AuthPanel.module.css';
 
 export default function RegisterForm() {
   const router = useRouter();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const { isSubmitting, error, createSubmitHandler } = useSubmit();
   const form = useFormErrors(error);
   const { data, error: loadError, isLoading, mutate } = useSWR('/api/auth/registration');
 
-  async function register(values) {
-    setIsSubmitting(true);
-    setError(null);
+  const register = createSubmitHandler(async (values) => {
     try {
       await request('/api/auth/register', { method: 'POST', body: values });
-      await router.replace('/login?registered=1');
     } catch (requestError) {
-      setError(requestError);
       if (requestError.code === 'REGISTRATION_CLOSED') await mutate();
-    } finally {
-      setIsSubmitting(false);
+      throw requestError;
     }
-  }
+    await router.replace('/login?registered=1');
+  });
 
   return (
-    <AuthPanel title="创建账号">
+    <AuthPanel title="创建账号" documentTitle="注册">
       <RequestError error={loadError} onRetry={() => mutate()} />
       {isLoading ? <Spin tip="正在加载…" /> : null}
       {!loadError && data?.allowRegistration === false ? (

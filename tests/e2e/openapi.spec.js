@@ -5,19 +5,9 @@ import { healthResponseSchema, openApiDocument } from '../../src/modules/openapi
 test('administrator can read, try and download the health contract on desktop and mobile', async ({
   page,
   baseURL,
-  adminCookie,
 }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.context().addCookies([
-    {
-      name: 'starter_session',
-      value: adminCookie,
-      url: baseURL,
-      httpOnly: true,
-      sameSite: 'Lax',
-    },
-  ]);
   await page.goto('/admin/api-docs');
   await expect(page.getByRole('heading', { name: '接口文档', exact: true })).toBeVisible();
   const reference = page.getByRole('region', { name: 'OpenAPI 接口文档' });

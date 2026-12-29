@@ -1,5 +1,12 @@
 # 实施记录
 
+## Next.js 升级与回归（2026-12-29）
+
+- 按 npm 的 `latest` 标签将 `next` 和 `eslint-config-next` 从 `16.4.2` 升至 `16.5.3`，同步锁文件。保留 Pages Router 和 React 19.3.1，不涉及数据库迁移。使用 `npm ci` 全新安装后，首次生产构建通过，不再出现旧版本的 `SecurityFatalError`。
+- 复查并修复表单重复提交、提交失败后的弹窗焦点、末页回退及日志缓存问题，见 [UI 布局与公共表格](ui-layout.md)。在独立 MySQL 上验证同一表单连续提交两次 `0.1250`，仅入账一次、写入一条日志。
+- 在 macOS arm64、Node.js 26.3.0、MySQL 9.3.0、Redis 7.2.6 下通过 54 项单元、66 项集成、7 项启动和 10 项任务测试。Chromium 和桌面 WebKit 各通过 26 项浏览器测试。生产模式连续检查 60 秒，65 次 HTTP 请求均返回预期结果，Worker 完成 3 次会话清理任务并正常停止。未验证线上长期运行或并发容量。
+- 同日对比升级前后的锁文件，`npm audit` 不再报告 `next`。剩余 18 项已有告警，其中开发依赖 `cross-spawn` 为严重级别；`npm audit --omit=dev` 报告 4 高、6 中，涉及 `mysql2`、`parse5`、`semver` 及其依赖链。本次未对无关依赖执行自动修复。
+
 ## Web 与 Worker 统一启动（2026-10-25）
 
 - `npm run dev` / `npm run start` 由同一 JavaScript 入口管理 Next.js 与 BullMQ Worker，保留两个独立进程；MySQL、Redis 继续独立运行。统一入口先按命令设置 development / production，再加载配置。迁移、初始化和生产构建仍由单独命令执行。
@@ -211,7 +218,7 @@
 - MySQL 迁移包含自动提交的 DDL。发布前备份数据库，并由单个部署进程执行迁移。
 - 当前 React 19 + Arco 组合通过公开的 `Message.useMessage()` 显示提示，弹窗使用受控组件；不依赖 Arco 的私有兼容补丁或全局样式覆盖。
 
-## 依赖告警
+## 依赖告警（历史记录）
 
 此前扫描发现以下间接依赖告警，仍需跟踪上游补丁：
 

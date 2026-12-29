@@ -1,29 +1,45 @@
 import { useState } from 'react';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 
 export default function usePaginatedList(endpoint, filters = {}) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const query = new URLSearchParams({ page, pageSize, ...filters });
-  const result = useSWR(`${endpoint}?${query}`, {
+  const { mutate } = useSWRConfig();
+  const { data, error, isLoading, isValidating } = useSWR(`${endpoint}?${query}`, {
     onSuccess: (data) => {
       const lastPage = Math.max(1, Math.ceil(data.pagination.total / pageSize));
       if (page > lastPage) setPage(lastPage);
     },
   });
 
-  function changePage(nextPage, nextPageSize) {
-    setPage(nextPageSize === pageSize ? nextPage : 1);
+  function changePage({ current, pageSize: nextPageSize }) {
+    setPage(nextPageSize === pageSize ? current : 1);
     setPageSize(nextPageSize);
   }
 
   function refresh() {
-    return result.mutate(undefined, {
-      revalidate: true,
+    // Revalidate all pages without clearing rows or tying the form lock to the next GET.
+    return mutate((key) => typeof key === 'string' && key.startsWith(`${endpoint}?`), undefined, {
       populateCache: false,
-      throwOnError: false,
     });
   }
 
-  return { ...result, page, pageSize, setPage, changePage, refresh };
+  const tableProps = {
+    rowKey: 'id',
+    border: false,
+    data: data?.items ?? [],
+    loading: isLoading || isValidating,
+    pagination: {
+      current: page,
+      pageSize,
+      total: data?.pagination.total ?? 0,
+      showTotal: true,
+      sizeCanChange: true,
+      sizeOptions: [10, 20, 50],
+    },
+    onChange: changePage,
+  };
+
+  return { data, error, isLoading, isValidating, setPage, refresh, tableProps };
 }

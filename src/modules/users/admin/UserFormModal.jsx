@@ -17,11 +17,7 @@ export default function UserFormModal({ user, isSaving, error, onSubmit, onCance
       okText={user ? '保存修改' : '创建用户'}
       confirmLoading={isSaving}
       okButtonProps={{ htmlType: 'submit', form: formId }}
-      cancelButtonProps={{ disabled: isSaving }}
       onCancel={onCancel}
-      maskClosable={false}
-      closable={!isSaving}
-      escToExit={!isSaving}
     >
       <RequestError error={error} />
       <Form

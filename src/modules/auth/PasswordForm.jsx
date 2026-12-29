@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { Button, Form, Input } from '@arco-design/web-react';
 import { useSWRConfig } from 'swr';
@@ -6,6 +5,7 @@ import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import { changePasswordSchema } from '@/modules/users/client';
 import { createFieldRules } from '@/lib/validation';
+import useSubmit from '@/lib/useSubmit';
 import NewPasswordField from './NewPasswordField';
 import useAuthRequest from './useAuthRequest';
 import styles from '@/styles/workspace.module.css';
@@ -14,23 +14,14 @@ export default function PasswordForm({ endpoint }) {
   const router = useRouter();
   const request = useAuthRequest();
   const { mutate } = useSWRConfig();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const { isSubmitting, error, createSubmitHandler } = useSubmit();
   const form = useFormErrors(error);
 
-  async function updatePassword(values) {
-    setIsSubmitting(true);
-    setError(null);
-    try {
-      await request(endpoint, { method: 'POST', body: values });
-      await mutate(() => true, undefined, { revalidate: false });
-      await router.replace('/login?passwordChanged=1');
-    } catch (requestError) {
-      setError(requestError);
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
+  const updatePassword = createSubmitHandler(async (values) => {
+    await request(endpoint, { method: 'POST', body: values });
+    await mutate(() => true, undefined, { revalidate: false });
+    await router.replace('/login?passwordChanged=1');
+  });
 
   return (
     <section className={styles.panel} aria-label="修改密码">

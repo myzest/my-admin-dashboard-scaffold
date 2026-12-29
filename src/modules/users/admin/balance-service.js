@@ -2,6 +2,7 @@ import { Transaction } from 'sequelize';
 import { getDatabase } from '../../../server/database.js';
 import { HttpError } from '../../../server/errors.js';
 import { getBalanceLogModel, getUserModel } from '../models.js';
+import { getLockedUser } from '../service.js';
 import { calculateBalance, formatMoney } from '../money.js';
 import { balanceChangeSchema, balanceLogQuerySchema } from '../schema.js';
 import { getPublicBalanceLog, findBalanceLogs } from '../balance-logs.js';
@@ -20,12 +21,7 @@ export async function changeUserBalance(userId, input, operatorId) {
       });
       if (!operator) throw new HttpError(403, 'FORBIDDEN', '只有管理员可以调整余额');
 
-      const user = await getUserModel().findOne({
-        where: { id: userId, role: 'user' },
-        transaction,
-        lock: transaction.LOCK.UPDATE,
-      });
-      if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+      const user = await getLockedUser({ id: userId, role: 'user' }, transaction);
 
       const BalanceLog = getBalanceLogModel();
       // The user lock serializes its balance writes. READ COMMITTED sees the preceding log
