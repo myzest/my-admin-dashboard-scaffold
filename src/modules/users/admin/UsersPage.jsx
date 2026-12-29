@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { Button, Input, Message } from '@arco-design/web-react';
 import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
@@ -17,6 +18,7 @@ import ResetPasswordModal from './ResetPasswordModal';
 import styles from '@/styles/workspace.module.css';
 
 export default function UsersPage({ user }) {
+  const t = useTranslations();
   const [message, messageHolder] = Message.useMessage();
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
@@ -49,7 +51,7 @@ export default function UsersPage({ user }) {
       body: values,
     });
     setEditor(null);
-    message.success(account ? '用户已更新' : '用户已创建');
+    message.success(account ? t('users.updated') : t('users.created'));
     await list.refresh();
   });
 
@@ -58,7 +60,7 @@ export default function UsersPage({ user }) {
     await invalidateLogs('/api/admin/balance-logs');
     await invalidateLogs('/api/admin/operation-logs');
     setDeletingUser(null);
-    message.success('用户及其余额、日志、会话已删除');
+    message.success(t('users.deleted'));
     await list.refresh();
   });
 
@@ -69,24 +71,24 @@ export default function UsersPage({ user }) {
       body: { isEnabled },
     });
     setStatusUser(null);
-    message.success(isEnabled ? '用户已启用' : '用户已停用，登录会话已撤销');
+    message.success(isEnabled ? t('users.statusEnabled') : t('users.statusDisabled'));
     await list.refresh();
   });
 
   return (
     <AdminLayout user={user}>
       {messageHolder}
-      <PageHeader title="用户管理">
+      <PageHeader title={t('navigation.users')}>
         <Button type="primary" icon={<IconPlus />} onClick={() => openEditor()}>
-          新增用户
+          {t('users.add')}
         </Button>
       </PageHeader>
-      <section className={`${styles.panel} ${styles.listPanel}`} aria-label="用户列表">
+      <section className={`${styles.panel} ${styles.listPanel}`} aria-label={t('users.list')}>
         <ListToolbar
           activeFilterCount={Number(Boolean(search))}
           actions={
             <Button icon={<IconRefresh />} loading={list.isValidating} onClick={list.refresh}>
-              刷新
+              {t('common.refresh')}
             </Button>
           }
         >
@@ -99,15 +101,15 @@ export default function UsersPage({ user }) {
             }}
           >
             <Input
-              aria-label="搜索用户名或显示名称"
-              placeholder="搜索用户名或显示名称"
+              aria-label={t('users.search')}
+              placeholder={t('users.search')}
               prefix={<IconSearch />}
               allowClear
               maxLength={64}
               value={keyword}
               onChange={setKeyword}
             />
-            <Button htmlType="submit">查询</Button>
+            <Button htmlType="submit">{t('common.search')}</Button>
           </form>
         </ListToolbar>
         <RequestError error={list.error} onRetry={list.refresh} />
@@ -146,7 +148,7 @@ export default function UsersPage({ user }) {
           onSuccess={async () => {
             await invalidateLogs('/api/admin/balance-logs');
             setBalanceUser(null);
-            message.success('余额已调整');
+            message.success(t('users.balanceAdjusted'));
             await list.refresh();
           }}
         />
@@ -157,39 +159,41 @@ export default function UsersPage({ user }) {
           onCancel={() => setResetUser(null)}
           onSuccess={() => {
             setResetUser(null);
-            message.success('密码已重置，登录会话已撤销');
+            message.success(t('users.passwordReset'));
           }}
         />
       ) : null}
       <ResponsiveModal
-        title={statusUser?.isEnabled ? '停用用户' : '启用用户'}
+        title={statusUser?.isEnabled ? t('users.disableUser') : t('users.enableUser')}
         visible={Boolean(statusUser)}
         unmountOnExit
         confirmLoading={isSubmitting}
-        okText={statusUser?.isEnabled ? '确认停用' : '确认启用'}
+        okText={statusUser?.isEnabled ? t('users.confirmDisable') : t('users.confirmEnable')}
         onOk={updateStatus}
         onCancel={() => setStatusUser(null)}
       >
         <p className={styles.description}>
           {statusUser?.isEnabled
-            ? `确认停用“${statusUser.username}”吗？该用户将无法登录，已有登录会话会被撤销；账号、余额和日志仍会保留。`
-            : `确认启用“${statusUser?.username}”吗？该用户可以重新登录，旧登录会话不会恢复。`}
+            ? t('users.disablePrompt', { username: statusUser.username })
+            : t('users.enablePrompt', { username: statusUser?.username })}
         </p>
         <RequestError error={error} />
       </ResponsiveModal>
       <ResponsiveModal
-        title="删除用户"
+        title={t('users.delete')}
         visible={Boolean(deletingUser)}
         unmountOnExit
         confirmLoading={isSubmitting}
-        okText="确认删除"
+        okText={t('common.confirmDelete')}
         okButtonProps={{ status: 'danger' }}
         onOk={deleteUser}
         onCancel={() => setDeletingUser(null)}
       >
         <p className={styles.description}>
-          确认删除“{deletingUser?.username}”吗？账号、剩余余额（{deletingUser?.balance}
-          ）、全部余额日志、关联操作日志和登录会话将一并永久删除，无法恢复。
+          {t('users.deletePrompt', {
+            username: deletingUser?.username,
+            balance: deletingUser?.balance,
+          })}
         </p>
         <RequestError error={error} />
       </ResponsiveModal>

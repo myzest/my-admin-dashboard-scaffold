@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Alert, Button, Form, Spin } from '@arco-design/web-react';
@@ -11,6 +12,7 @@ import AuthPanel from './AuthPanel';
 import styles from './AuthPanel.module.css';
 
 export default function RegisterForm() {
+  const t = useTranslations();
   const router = useRouter();
   const { isSubmitting, error, createSubmitHandler } = useSubmit();
   const form = useFormErrors(error);
@@ -27,11 +29,11 @@ export default function RegisterForm() {
   });
 
   return (
-    <AuthPanel title="创建账号" documentTitle="注册">
+    <AuthPanel title={t('auth.createAccount')} documentTitle={t('auth.register')}>
       <RequestError error={loadError} onRetry={() => mutate()} />
-      {isLoading ? <Spin tip="正在加载…" /> : null}
+      {isLoading ? <Spin tip={t('common.loading')} /> : null}
       {!loadError && data?.allowRegistration === false ? (
-        <Alert type="info" content="当前未开放注册，请联系管理员创建账号。" />
+        <Alert type="info" content={t('auth.registrationClosed')} />
       ) : null}
       {data?.allowRegistration ? (
         <>
@@ -46,13 +48,13 @@ export default function RegisterForm() {
           >
             <AccountFields includePassword />
             <Button type="primary" htmlType="submit" long size="large" loading={isSubmitting}>
-              创建账号
+              {t('auth.createAccount')}
             </Button>
           </Form>
         </>
       ) : null}
       <p className={styles.footer}>
-        <Link href="/login">返回登录</Link>
+        <Link href="/login">{t('auth.backToSignIn')}</Link>
       </p>
     </AuthPanel>
   );

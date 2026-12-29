@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { Readable } from 'node:stream';
 import { test } from 'node:test';
 import { ZodError } from 'zod';
+import { getTranslator, LOCALE_COOKIE } from '../src/i18n/config.js';
 import { request } from '../src/lib/request.js';
 import { createFieldRules, getValidationFields } from '../src/lib/validation.js';
 import { loginSchema } from '../src/modules/auth/schema.js';
@@ -16,11 +17,12 @@ import {
 import { createApiHandler } from '../src/server/api-handler.js';
 import { HttpError } from '../src/server/errors.js';
 
-async function invokeApi(route, body) {
+async function invokeApi(route, body, { language, locale } = {}) {
   const req = Readable.from([Buffer.from(JSON.stringify(body))]);
   req.method = 'POST';
   req.url = '/api/validation-test';
-  req.headers = { 'content-type': 'application/json' };
+  req.headers = { 'content-type': 'application/json', 'accept-language': language };
+  req.cookies = { [LOCALE_COOKIE]: locale };
   const res = {
     statusCode: 200,
     setHeader() {},
@@ -106,7 +108,7 @@ test('field rules validate explicit empty, length and UTF-8 boundaries', () => {
     ],
   ];
   for (const [schema, required, values] of cases) {
-    const rules = createFieldRules(schema);
+    const rules = createFieldRules(schema, getTranslator());
     assert.equal(rules.length, 1);
     assert.equal(rules[0].required, required);
     assert.equal(rules[0].ignoreEmptyString, false);
@@ -148,8 +150,8 @@ test('shared client schemas validate without the Node.js Buffer global', () => {
 test('validation fields keep the first field message and reject unsafe or nested paths', () => {
   const issue = (path, message) => ({ code: 'custom', path, message });
   const error = new ZodError([
-    issue(['username'], '用户名至少 5 位'),
-    issue(['username'], '用户名格式不正确'),
+    issue(['username'], 'validation.usernameMin'),
+    issue(['username'], 'validation.usernameFormat'),
     issue(['profile', 'username'], '嵌套字段'),
     issue([], '整体错误'),
     issue(['__proto__'], '危险字段'),
@@ -157,7 +159,7 @@ test('validation fields keep the first field message and reject unsafe or nested
     issue(['prototype'], '危险字段'),
     issue(['profile.name'], '非字段路径'),
   ]);
-  assert.deepEqual(getValidationFields(error), { username: '用户名至少 5 位' });
+  assert.deepEqual(getValidationFields(error), { username: 'validation.usernameMin' });
 });
 
 test('API validation returns safe field errors while preserving the error envelope', async () => {
@@ -188,9 +190,62 @@ test('API validation returns safe field errors while preserving the error envelo
   assert.equal(JSON.stringify(unknownField.payload).includes('should-not-leak'), false);
 });
 
+test('field rules and API responses use the same localized validation messages', async () => {
+  for (const [locale, message, username] of [
+    [
+      'en-US',
+      'Invalid request parameters. Check your input.',
+      'Username must be at least 5 characters',
+    ],
+    [
+      'ru-RU',
+      'Неверные параметры запроса. Проверьте введённые данные.',
+      'Имя пользователя должно содержать не менее 5 символов',
+    ],
+  ]) {
+    const [rule] = createFieldRules(usernameSchema, getTranslator(locale));
+    rule.validator('abc', (error) => assert.equal(error, username));
+    const response = await invokeApi(
+      ({ body }) => createUserSchema.parse(body),
+      { username: 'abc', password: '123456' },
+      { language: locale },
+    );
+    assert.equal(response.statusCode, 400);
+    assert.deepEqual(response.payload, {
+      status: false,
+      data: {},
+      error: { code: 'VALIDATION_ERROR', message, fields: { username } },
+    });
+  }
+});
+
+test('a language cookie translates business errors without changing status or fields', async () => {
+  const response = await invokeApi(
+    () => {
+      throw new HttpError(409, 'USERNAME_EXISTS', 'errors.usernameExists', {
+        username: 'errors.usernameExists',
+      });
+    },
+    {},
+    { language: 'zh-CN', locale: 'en-US' },
+  );
+  assert.equal(response.statusCode, 409);
+  assert.deepEqual(response.payload, {
+    status: false,
+    data: {},
+    error: {
+      code: 'USERNAME_EXISTS',
+      message: 'Username already exists',
+      fields: { username: 'Username already exists' },
+    },
+  });
+});
+
 test('business field errors survive the API and request client without replacing the message', async (context) => {
   const response = await invokeApi(() => {
-    throw new HttpError(409, 'USERNAME_EXISTS', '用户名已存在', { username: '用户名已存在' });
+    throw new HttpError(409, 'USERNAME_EXISTS', 'errors.usernameExists', {
+      username: 'errors.usernameExists',
+    });
   }, {});
   context.mock.method(globalThis, 'fetch', async () =>
     Response.json(response.payload, { status: response.statusCode }),

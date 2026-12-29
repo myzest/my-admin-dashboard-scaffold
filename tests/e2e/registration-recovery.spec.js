@@ -24,7 +24,10 @@ test('a rejected registration keeps the entered account fields', async ({ page, 
     expect(created.status()).toBe(201);
     userId = (await created.json()).data.id;
 
-    guestContext = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    guestContext = await browser.newContext({
+      locale: 'zh-CN',
+      baseURL: new URL(page.url()).origin,
+    });
     const guestPage = await guestContext.newPage();
     await guestPage.goto('/register');
     await guestPage.getByLabel('用户名', { exact: true }).fill(username);
@@ -39,6 +42,28 @@ test('a rejected registration keeps the entered account fields', async ({ page, 
     await expect(guestPage.getByLabel('用户名', { exact: true })).toHaveValue(username);
     await expect(guestPage.getByLabel('显示名称', { exact: true })).toHaveValue('保留填写的名称');
     await expect(guestPage.getByLabel('密码', { exact: true })).toHaveValue(password);
+
+    const requests = [];
+    guestPage.on('request', (request) => {
+      if (request.url().endsWith('/api/auth/register')) requests.push(request);
+    });
+    await guestPage.getByRole('button', { name: '切换语言' }).click();
+    await guestPage.getByRole('menuitem', { name: 'English' }).click();
+    await expect(guestPage.getByLabel('Username', { exact: true })).toHaveValue(username);
+    await expect(guestPage.getByLabel('Display name', { exact: true })).toHaveValue(
+      '保留填写的名称',
+    );
+    await expect(guestPage.getByLabel('Password', { exact: true })).toHaveValue(password);
+    const fieldError = guestPage.locator('#register-form').getByRole('alert');
+    await expect(fieldError).toHaveText('用户名已存在');
+    await expect(guestPage.locator('.arco-alert')).toContainText('用户名已存在');
+    expect(requests).toHaveLength(0);
+    await guestPage.getByRole('button', { name: 'Create account', exact: true }).click();
+    await expect(fieldError).toHaveText('Username already exists');
+    await expect(guestPage.locator('.arco-alert')).toContainText('Username already exists');
+    expect(requests).toHaveLength(1);
+    await guestPage.getByRole('button', { name: 'Change language' }).click();
+    await guestPage.getByRole('menuitem', { name: '简体中文' }).click();
 
     await setRegistration(page, false);
     await guestPage.getByLabel('用户名', { exact: true }).fill(`${username}_closed`);

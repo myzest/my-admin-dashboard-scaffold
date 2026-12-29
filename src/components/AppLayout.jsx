@@ -1,9 +1,12 @@
+import { useTranslations, useLocale } from 'use-intl';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { Avatar, Button, Drawer, Menu } from '@arco-design/web-react';
+// Initialize Menu before Drawer: Arco's bundled resize icons share a chunk with SubMenu.
+import { Avatar, Button, Menu, Drawer } from '@arco-design/web-react';
 import { IconExport, IconMenu, IconMenuFold, IconMenuUnfold } from '@arco-design/web-react/icon';
-import { site } from '@/config/site';
+import { getSiteName } from '@/config/site';
+import LanguageSwitcher from './LanguageSwitcher';
 import SiteBrand from './SiteBrand';
 import { LayoutPreferencesContext } from './LayoutPreferencesProvider';
 import useMediaQuery from './useMediaQuery';
@@ -18,6 +21,8 @@ export default function AppLayout({
   isLoggingOut,
   children,
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const contentRef = useRef(null);
   const menuButtonRef = useRef(null);
@@ -54,10 +59,10 @@ export default function AppLayout({
           setIsMenuOpen(false);
         }}
       >
-        {navigation.map(({ path, label, icon: Icon }) => (
+        {navigation.map(({ path, labelKey, icon: Icon }) => (
           <Menu.Item key={path}>
             <Icon />
-            {label}
+            {t(labelKey)}
           </Menu.Item>
         ))}
       </Menu>
@@ -67,15 +72,15 @@ export default function AppLayout({
   return (
     <div className={styles.layout}>
       <a href="#main-content" className={styles.skipLink}>
-        跳到主要内容
+        {t('common.skip')}
       </a>
       <aside
         id="desktop-navigation"
         className={styles.sidebar}
         data-collapsed={isCollapsed}
-        aria-label="主导航"
+        aria-label={t('common.navigation')}
       >
-        <Link href={homePath} className={styles.brand} aria-label={site.name}>
+        <Link href={homePath} className={styles.brand} aria-label={getSiteName(locale)}>
           <SiteBrand iconClassName={styles.brandIcon} />
         </Link>
         <div className={styles.menuScroll}>{renderMenu(isCollapsed)}</div>
@@ -88,7 +93,13 @@ export default function AppLayout({
               ref={menuButtonRef}
               type="text"
               className={styles.menuButton}
-              aria-label={isMobile ? '打开导航菜单' : isCollapsed ? '展开导航菜单' : '收起导航菜单'}
+              aria-label={
+                isMobile
+                  ? t('common.openMenu')
+                  : isCollapsed
+                    ? t('common.expandMenu')
+                    : t('common.collapseMenu')
+              }
               aria-expanded={isMobile ? isMenuOpen : !isCollapsed}
               aria-controls={isMobile ? 'mobile-navigation' : 'desktop-navigation'}
               icon={isMobile ? <IconMenu /> : isCollapsed ? <IconMenuUnfold /> : <IconMenuFold />}
@@ -97,6 +108,7 @@ export default function AppLayout({
             <span className={styles.workspaceLabel}>{title}</span>
           </div>
           <div className={styles.account}>
+            <LanguageSwitcher />
             <Avatar
               size={30}
               style={{ backgroundColor: 'var(--app-accent-soft)', color: 'var(--app-accent)' }}
@@ -107,7 +119,7 @@ export default function AppLayout({
               {user.displayName || user.username}
             </span>
             <Button type="text" icon={<IconExport />} loading={isLoggingOut} onClick={onLogout}>
-              退出
+              {t('common.signOut')}
             </Button>
           </div>
         </header>
@@ -133,7 +145,12 @@ export default function AppLayout({
         bodyStyle={{ padding: '12px', overscrollBehavior: 'contain' }}
         className={styles.drawer}
       >
-        <nav id="mobile-navigation" ref={focusNavigation} tabIndex={-1} aria-label="主导航">
+        <nav
+          id="mobile-navigation"
+          ref={focusNavigation}
+          tabIndex={-1}
+          aria-label={t('common.navigation')}
+        >
           {renderMenu()}
         </nav>
       </Drawer>

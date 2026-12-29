@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import getRawBody from 'raw-body';
+import mapValues from 'lodash/mapValues.js';
+import { getTranslator } from '../i18n/config.js';
+import { getRequestLocale } from '../i18n/server.js';
 import { UniqueConstraintError } from 'sequelize';
 import { ZodError } from 'zod';
 import { requireUser } from '../modules/auth/server.js';
@@ -8,38 +11,33 @@ import { getValidationFields } from '../lib/validation.js';
 
 async function readBody(req) {
   if (req.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
-    throw new HttpError(415, 'INVALID_CONTENT_TYPE', '请求必须使用 application/json');
+    throw new HttpError(415, 'INVALID_CONTENT_TYPE', 'errors.contentType');
   }
   let text;
   try {
     text = await getRawBody(req, { limit: '64kb', encoding: 'utf8' });
   } catch (error) {
     if (error.type === 'entity.too.large') {
-      throw new HttpError(413, 'BODY_TOO_LARGE', '请求内容过大');
+      throw new HttpError(413, 'BODY_TOO_LARGE', 'errors.bodyTooLarge');
     }
-    throw new HttpError(400, 'INVALID_BODY', '无法读取请求内容');
+    throw new HttpError(400, 'INVALID_BODY', 'errors.invalidBody');
   }
   try {
     return JSON.parse(text);
   } catch {
-    throw new HttpError(400, 'INVALID_JSON', '请求内容不是有效 JSON');
+    throw new HttpError(400, 'INVALID_JSON', 'errors.invalidJson');
   }
 }
 
 function getPublicError(error) {
   if (error instanceof HttpError) return error;
   if (error instanceof ZodError) {
-    return new HttpError(
-      400,
-      'VALIDATION_ERROR',
-      '请求参数不正确，请检查输入内容',
-      getValidationFields(error),
-    );
+    return new HttpError(400, 'VALIDATION_ERROR', 'errors.validation', getValidationFields(error));
   }
   if (error instanceof UniqueConstraintError) {
-    return new HttpError(409, 'DUPLICATE_RECORD', '名称已存在，请使用其他名称');
+    return new HttpError(409, 'DUPLICATE_RECORD', 'errors.duplicate');
   }
-  return new HttpError(500, 'INTERNAL_ERROR', '服务暂时不可用，请稍后重试');
+  return new HttpError(500, 'INTERNAL_ERROR', 'errors.unavailable');
 }
 
 export function createApiHandler(routes, { authenticated = true, role = 'admin' } = {}) {
@@ -52,7 +50,7 @@ export function createApiHandler(routes, { authenticated = true, role = 'admin' 
       const route = routes[req.method];
       if (!Object.hasOwn(routes, req.method) || typeof route !== 'function') {
         res.setHeader('Allow', Object.keys(routes).join(', '));
-        throw new HttpError(405, 'METHOD_NOT_ALLOWED', '不支持此请求方法');
+        throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'errors.method');
       }
       const user = authenticated ? await requireUser(req, res, role) : null;
       const body = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
@@ -63,6 +61,7 @@ export function createApiHandler(routes, { authenticated = true, role = 'admin' 
       res.end(JSON.stringify({ status: true, data, error: {} }));
     } catch (error) {
       const publicError = getPublicError(error);
+      const t = getTranslator(getRequestLocale(req));
       if (publicError.status >= 500) {
         // Deliberately exclude request bodies, cookies, SQL and credential-bearing error text.
         console.error(
@@ -81,9 +80,9 @@ export function createApiHandler(routes, { authenticated = true, role = 'admin' 
           data: {},
           error: {
             code: publicError.code,
-            message: publicError.message,
+            message: t(publicError.message),
             ...(publicError.fields && Object.keys(publicError.fields).length
-              ? { fields: publicError.fields }
+              ? { fields: mapValues(publicError.fields, (key) => t(key)) }
               : {}),
           },
         }),

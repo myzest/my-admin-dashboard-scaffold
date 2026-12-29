@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'use-intl';
 import { useState } from 'react';
 import { Button, Empty, Input, Select } from '@arco-design/web-react';
 import AdaptiveTable from '@/components/AdaptiveTable';
@@ -10,71 +11,75 @@ import PageHeader from '@/components/PageHeader';
 import ListToolbar from '@/components/ListToolbar';
 import RequestError from '@/components/RequestError';
 import { formatDateTime } from '@/utils/date';
-import {
-  OPERATION_ACTION_LABELS,
-  OPERATION_FIELD_LABELS,
-  OPERATION_TARGET_LABELS,
-} from './constants';
+import { OPERATION_ACTION_KEYS, OPERATION_FIELD_KEYS, OPERATION_TARGET_KEYS } from './constants';
 import styles from '@/styles/workspace.module.css';
 import pageStyles from './OperationLogsPage.module.css';
 
-const actionOptions = Object.entries(OPERATION_ACTION_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
-const targetOptions = Object.entries(OPERATION_TARGET_LABELS).map(([value, label]) => ({
-  value,
-  label,
-}));
 const initialFilters = { action: '', targetType: '', targetId: '' };
 
-function formatChangeValue(value) {
-  if (value === null || value === '') return '—';
-  if (typeof value === 'boolean') return value ? '是' : '否';
-  return String(value);
-}
-
-const columns = [
-  { title: '时间', dataIndex: 'createdAt', width: 180, fixed: 'left', render: formatDateTime },
-  {
-    title: '操作人',
-    dataIndex: 'operatorUsername',
-    width: 150,
-    render: (value) => <ExpandableText>{value}</ExpandableText>,
-  },
-  {
-    title: '动作',
-    dataIndex: 'action',
-    width: 150,
-    render: (action) => OPERATION_ACTION_LABELS[action],
-  },
-  {
-    title: '操作对象',
-    width: 160,
-    render: (_, record) =>
-      record.action === 'USER_DELETED'
-        ? '已删除用户'
-        : `${OPERATION_TARGET_LABELS[record.targetType]} #${record.targetId}`,
-  },
-  {
-    title: '变更摘要',
-    dataIndex: 'changes',
-    width: 420,
-    render: (changes, record) => {
-      const fields = Object.entries(changes);
-      if (!fields.length) {
-        return record.action === 'USER_DELETED' ? '账号及其关联日志、会话已清理' : '—';
-      }
-      return fields.map(([field, { before, after }]) => (
-        <ExpandableText key={field}>
-          {`${OPERATION_FIELD_LABELS[field]}：${formatChangeValue(before)} → ${formatChangeValue(after)}`}
-        </ExpandableText>
-      ));
-    },
-  },
-];
-
 export default function OperationLogsPage({ user }) {
+  const t = useTranslations();
+  const locale = useLocale();
+
+  const getOptions = (keys) =>
+    Object.entries(keys).map(([value, key]) => ({ value, label: t(key) }));
+
+  function formatChangeValue(value) {
+    if (value === null || value === '') return '—';
+    if (typeof value === 'boolean') return value ? t('common.yes') : t('common.no');
+    return String(value);
+  }
+
+  const columns = [
+    {
+      title: t('common.time'),
+      dataIndex: 'createdAt',
+      width: 180,
+      fixed: 'left',
+      render: (value) => formatDateTime(value, locale),
+    },
+    {
+      title: t('common.operator'),
+      dataIndex: 'operatorUsername',
+      width: 150,
+      render: (value) => <ExpandableText>{value}</ExpandableText>,
+    },
+    {
+      title: t('operationLogs.action'),
+      dataIndex: 'action',
+      width: 150,
+      render: (action) => t(OPERATION_ACTION_KEYS[action]),
+    },
+    {
+      title: t('operationLogs.target'),
+      width: 160,
+      render: (_, record) =>
+        record.action === 'USER_DELETED'
+          ? t('operationLogs.deletedUser')
+          : `${t(OPERATION_TARGET_KEYS[record.targetType])} #${record.targetId}`,
+    },
+    {
+      title: t('operationLogs.summary'),
+      dataIndex: 'changes',
+      width: 420,
+      render: (changes, record) => {
+        const fields = Object.entries(changes);
+        if (!fields.length) {
+          return record.action === 'USER_DELETED' ? t('operationLogs.cleared') : '—';
+        }
+        return fields.map(([field, { before, after }]) => (
+          <ExpandableText key={field}>
+            {t('operationLogs.change', {
+              field: t(OPERATION_FIELD_KEYS[field]),
+              before: formatChangeValue(before),
+              after: formatChangeValue(after),
+            })}
+          </ExpandableText>
+        ));
+      },
+    },
+  ];
+
   const [draftFilters, setDraftFilters] = useState(initialFilters);
   const [filters, setFilters] = useState(initialFilters);
   const list = usePaginatedList('/api/admin/operation-logs', pickBy(filters));
@@ -97,38 +102,41 @@ export default function OperationLogsPage({ user }) {
 
   return (
     <AdminLayout user={user}>
-      <PageHeader title="操作日志" />
-      <section className={`${styles.panel} ${styles.listPanel}`} aria-label="操作日志列表">
+      <PageHeader title={t('navigation.operationLogs')} />
+      <section
+        className={`${styles.panel} ${styles.listPanel}`}
+        aria-label={t('operationLogs.list')}
+      >
         <ListToolbar
           activeFilterCount={Object.values(filters).filter(Boolean).length}
           actions={
             <Button icon={<IconRefresh />} loading={list.isValidating} onClick={list.refresh}>
-              刷新
+              {t('common.refresh')}
             </Button>
           }
         >
           <form className={pageStyles.filters} onSubmit={filterLogs}>
             <Select
-              aria-label="按操作动作筛选"
-              placeholder="全部动作"
+              aria-label={t('operationLogs.filterAction')}
+              placeholder={t('operationLogs.allActions')}
               className={pageStyles.filter}
               allowClear
-              options={actionOptions}
+              options={getOptions(OPERATION_ACTION_KEYS)}
               value={draftFilters.action || undefined}
               onChange={(value) => updateFilter('action', value)}
             />
             <Select
-              aria-label="按对象类型筛选"
-              placeholder="全部对象类型"
+              aria-label={t('operationLogs.filterTarget')}
+              placeholder={t('operationLogs.allTargets')}
               className={pageStyles.filter}
               allowClear
-              options={targetOptions}
+              options={getOptions(OPERATION_TARGET_KEYS)}
               value={draftFilters.targetType || undefined}
               onChange={(value) => updateFilter('targetType', value)}
             />
             <Input
-              aria-label="按对象 ID 筛选"
-              placeholder="对象 ID"
+              aria-label={t('operationLogs.filterId')}
+              placeholder={t('operationLogs.targetId')}
               className={pageStyles.filter}
               inputMode="numeric"
               allowClear
@@ -136,8 +144,8 @@ export default function OperationLogsPage({ user }) {
               value={draftFilters.targetId}
               onChange={(value) => updateFilter('targetId', value)}
             />
-            <Button htmlType="submit">查询</Button>
-            <Button onClick={resetFilters}>重置</Button>
+            <Button htmlType="submit">{t('common.search')}</Button>
+            <Button onClick={resetFilters}>{t('common.reset')}</Button>
           </form>
         </ListToolbar>
         <RequestError error={list.error} onRetry={list.refresh} />
@@ -148,7 +156,11 @@ export default function OperationLogsPage({ user }) {
             tableLayoutFixed
             scroll={{ x: columns.reduce((width, column) => width + column.width, 0) }}
             noDataElement={
-              list.isLoading ? '正在加载…' : <Empty description="没有符合条件的操作日志。" />
+              list.isLoading ? (
+                t('common.loading')
+              ) : (
+                <Empty description={t('operationLogs.empty')} />
+              )
             }
           />
         ) : null}

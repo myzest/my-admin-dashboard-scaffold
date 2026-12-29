@@ -1,21 +1,21 @@
 import { z } from 'zod';
 
 export const usernameSchema = z
-  .string({ error: '请输入用户名' })
+  .string({ error: 'validation.username' })
   .trim()
-  .min(5, '用户名至少 5 位')
-  .max(64, '用户名不能超过 64 个字符')
-  .regex(/^[a-zA-Z0-9_-]+$/, '用户名只支持字母、数字、下划线和短横线');
+  .min(5, 'validation.usernameMin')
+  .max(64, 'validation.usernameMax')
+  .regex(/^[a-zA-Z0-9_-]+$/, 'validation.usernameFormat');
 
 export const currentPasswordSchema = z
-  .string({ error: '请输入密码' })
-  .min(1, '请输入密码')
-  .max(72, '密码不能超过 72 字节')
-  .refine((value) => new TextEncoder().encode(value).length <= 72, '密码不能超过 72 字节');
+  .string({ error: 'validation.password' })
+  .min(1, 'validation.password')
+  .max(72, 'validation.passwordMax')
+  .refine((value) => new TextEncoder().encode(value).length <= 72, 'validation.passwordMax');
 
-export const passwordSchema = currentPasswordSchema.min(6, '密码至少 6 位');
+export const passwordSchema = currentPasswordSchema.min(6, 'validation.passwordMin');
 
-const displayNameSchema = z.string().trim().max(64, '显示名称不能超过 64 个字符').default('');
+const displayNameSchema = z.string().trim().max(64, 'validation.displayNameMax').default('');
 const pageSchema = z.coerce.number().int().min(1).max(10000).default(1);
 const pageSizeSchema = z.coerce.number().int().min(1).max(100).default(10);
 
@@ -52,18 +52,18 @@ export const balanceChangeSchema = z
   .object({
     direction: z.enum(['increase', 'decrease']),
     amount: z
-      .string({ error: '请输入金额' })
+      .string({ error: 'validation.amount' })
       .trim()
-      .regex(/^\d{1,16}(?:\.\d{1,4})?$/, '金额最多支持 16 位整数和 4 位小数')
-      .refine((value) => /[1-9]/.test(value), '金额必须大于零'),
+      .regex(/^\d{1,16}(?:\.\d{1,4})?$/, 'validation.amountFormat')
+      .refine((value) => /[1-9]/.test(value), 'validation.amountPositive'),
     reason: z
-      .string({ error: '请输入调整原因' })
+      .string({ error: 'validation.reason' })
       .trim()
-      .min(1, '请输入调整原因')
-      .max(500, '调整原因不能超过 500 个字符'),
+      .min(1, 'validation.reason')
+      .max(500, 'validation.reasonMax'),
     operationId: z
       .string()
-      .uuid('操作编号无效')
+      .uuid('validation.operationId')
       .transform((value) => value.toLowerCase()),
   })
   .strict();

@@ -1,8 +1,10 @@
+import { useLocale } from 'use-intl';
 import Image from 'next/image';
 import { IconApps } from '@arco-design/web-react/icon';
-import { site } from '@/config/site';
+import { site, getSiteName } from '@/config/site';
 
 export default function SiteBrand({ iconClassName }) {
+  const locale = useLocale();
   return (
     <>
       <span className={iconClassName} aria-hidden="true">
@@ -19,7 +21,7 @@ export default function SiteBrand({ iconClassName }) {
           <IconApps />
         )}
       </span>
-      <span>{site.name}</span>
+      <span>{getSiteName(locale)}</span>
     </>
   );
 }

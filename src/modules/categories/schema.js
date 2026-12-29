@@ -3,11 +3,11 @@ import { z } from 'zod';
 export const categorySchema = z
   .object({
     name: z
-      .string({ error: '请输入分类名称' })
+      .string({ error: 'validation.categoryName' })
       .trim()
-      .min(1, '请输入分类名称')
-      .max(64, '分类名称不能超过 64 个字符'),
-    description: z.string().trim().max(500, '说明不能超过 500 个字符').default(''),
+      .min(1, 'validation.categoryName')
+      .max(64, 'validation.categoryNameMax'),
+    description: z.string().trim().max(500, 'validation.descriptionMax').default(''),
     isEnabled: z.boolean().default(true),
   })
   .strict();

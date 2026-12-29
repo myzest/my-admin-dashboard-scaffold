@@ -1,48 +1,53 @@
+import { useTranslations, useLocale } from 'use-intl';
 import { Button, Empty, Space, Tag } from '@arco-design/web-react';
 import AdaptiveTable from '@/components/AdaptiveTable';
 import ExpandableText from '@/components/ExpandableText';
 import { formatDateTime } from '@/utils/date';
 
 export default function CategoryTable({ tableProps, hasSearch, onEdit, onDelete }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const columns = [
     {
-      title: '分类名称',
+      title: t('categories.name'),
       dataIndex: 'name',
       width: 200,
       fixed: 'left',
       render: (value) => <ExpandableText>{value}</ExpandableText>,
     },
     {
-      title: '说明',
+      title: t('categories.description'),
       dataIndex: 'description',
       render: (value) => <ExpandableText>{value}</ExpandableText>,
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'isEnabled',
       width: 100,
       render: (isEnabled) => (
-        <Tag color={isEnabled ? 'green' : 'gray'}>{isEnabled ? '已启用' : '已停用'}</Tag>
+        <Tag color={isEnabled ? 'green' : 'gray'}>
+          {isEnabled ? t('common.enabled') : t('common.disabled')}
+        </Tag>
       ),
     },
     {
-      title: '更新时间',
+      title: t('categories.updatedAt'),
       dataIndex: 'updatedAt',
       width: 180,
-      render: formatDateTime,
+      render: (value) => formatDateTime(value, locale),
     },
     {
-      title: '操作',
+      title: t('common.actions'),
       key: 'actions',
-      width: 144,
+      width: locale === 'zh-CN' ? 144 : 224,
       fixed: 'right',
       render: (_, category) => (
         <Space size={4}>
           <Button type="text" size="small" onClick={() => onEdit(category)}>
-            编辑
+            {t('common.edit')}
           </Button>
           <Button type="text" status="danger" size="small" onClick={() => onDelete(category)}>
-            删除
+            {t('common.delete')}
           </Button>
         </Space>
       ),
@@ -56,13 +61,9 @@ export default function CategoryTable({ tableProps, hasSearch, onEdit, onDelete 
       scroll={{ x: 850 }}
       noDataElement={
         tableProps.loading ? (
-          '正在加载…'
+          t('common.loading')
         ) : (
-          <Empty
-            description={
-              hasSearch ? '没有匹配的分类，请调整关键词。' : '暂无分类，点击“新增分类”开始。'
-            }
-          />
+          <Empty description={hasSearch ? t('categories.noMatches') : t('categories.empty')} />
         )
       }
     />

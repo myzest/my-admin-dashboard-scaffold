@@ -5,6 +5,7 @@ import { getDatabase } from '../../server/database.js';
 import { getClientAddress } from '../../server/client-address.js';
 import { HttpError } from '../../server/errors.js';
 import { getHomePath } from '../../config/access.js';
+import { getRequestLocale } from '../../i18n/server.js';
 import { authenticateUser, createUserAccount, getUserById } from '../users/server.js';
 import { getRegistrationSettings } from '../settings/server.js';
 import { getSessionModel } from './models.js';
@@ -19,18 +20,18 @@ const registrationLimiter = (globalThis.adminStarterRegistrationLimiter ||= new 
   duration: 15 * 60,
 }));
 
-async function checkAuthRate(limiter, req, res, code, message) {
+async function checkAuthRate(limiter, req, res, code, messageKey) {
   const clientAddress = getClientAddress(req);
   try {
     await limiter.consume(clientAddress);
   } catch (limit) {
     res.setHeader('Retry-After', Math.ceil(limit.msBeforeNext / 1000));
-    throw new HttpError(429, code, message);
+    throw new HttpError(429, code, messageKey);
   }
 }
 
 export async function login(req, res, credentials) {
-  await checkAuthRate(loginLimiter, req, res, 'LOGIN_RATE_LIMITED', '登录尝试过于频繁，请稍后重试');
+  await checkAuthRate(loginLimiter, req, res, 'LOGIN_RATE_LIMITED', 'errors.loginRate');
   const session = await getSession(req, res);
   const sessionId = randomUUID();
   // Revoked session IDs may be missing; READ COMMITTED avoids locking their key gaps.
@@ -63,12 +64,12 @@ export async function register(req, res, values) {
     req,
     res,
     'REGISTRATION_RATE_LIMITED',
-    '注册尝试过于频繁，请稍后重试',
+    'errors.registrationRate',
   );
   const user = await getDatabase().transaction(async (transaction) => {
     const settings = await getRegistrationSettings({ transaction, lock: transaction.LOCK.SHARE });
     if (!settings.allowRegistration) {
-      throw new HttpError(403, 'REGISTRATION_CLOSED', '管理员尚未开放注册');
+      throw new HttpError(403, 'REGISTRATION_CLOSED', 'errors.registrationClosed');
     }
     return createUserAccount(values, { transaction });
   });
@@ -88,8 +89,8 @@ export async function getCurrentUser(req, res) {
 
 export async function requireUser(req, res, role = null) {
   const user = await getCurrentUser(req, res);
-  if (!user) throw new HttpError(401, 'UNAUTHENTICATED', '登录已失效，请重新登录');
-  if (role && user.role !== role) throw new HttpError(403, 'FORBIDDEN', '没有此操作权限');
+  if (!user) throw new HttpError(401, 'UNAUTHENTICATED', 'errors.unauthenticated');
+  if (role && user.role !== role) throw new HttpError(403, 'FORBIDDEN', 'errors.forbidden');
   return user;
 }
 
@@ -97,7 +98,7 @@ export async function getGuestPageProps({ req, res }) {
   res.setHeader('Cache-Control', 'private, no-store');
   const user = await getCurrentUser(req, res);
   if (user) return { redirect: { destination: getHomePath(user), permanent: false } };
-  return { props: {} };
+  return { props: { locale: getRequestLocale(req) } };
 }
 
 export async function requirePageAuth({ req, res }, { role = null } = {}) {
@@ -107,7 +108,7 @@ export async function requirePageAuth({ req, res }, { role = null } = {}) {
   if (role && user.role !== role) {
     return { redirect: { destination: getHomePath(user), permanent: false } };
   }
-  return { props: { user } };
+  return { props: { user, locale: getRequestLocale(req) } };
 }
 
 export async function logout(req, res) {

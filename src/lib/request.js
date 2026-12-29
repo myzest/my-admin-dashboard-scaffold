@@ -1,12 +1,14 @@
-import get from 'lodash/get.js';
+import { getClientMessage } from '../i18n/config.js';
 
 export class ApiError extends Error {
-  constructor(message, status, code, fields) {
-    super(message);
+  constructor(status, code, fallbackKey, serverError) {
+    super(serverError?.message || getClientMessage(fallbackKey));
     this.name = 'ApiError';
     this.status = status;
-    this.code = code;
-    this.fields = fields;
+    this.code = serverError?.code ?? code;
+    this.fields = serverError?.fields;
+    // Only local messages should change when the user switches languages.
+    if (!serverError?.message) this.messageKey = fallbackKey;
   }
 }
 
@@ -22,28 +24,23 @@ export async function request(url, { body, headers, ...options } = {}) {
     });
   } catch (error) {
     if (error.name === 'AbortError') throw error;
-    throw new ApiError('网络连接失败，请稍后重试', 0, 'NETWORK_ERROR');
+    throw new ApiError(0, 'NETWORK_ERROR', 'errors.network');
   }
 
   let payload;
   try {
     payload = await response.json();
   } catch {
-    throw new ApiError('服务响应异常，请稍后重试', response.status, 'INVALID_RESPONSE');
+    throw new ApiError(response.status, 'INVALID_RESPONSE', 'errors.response');
   }
   if (!payload || typeof payload.status !== 'boolean') {
-    throw new ApiError('服务响应格式不正确', response.status, 'INVALID_RESPONSE');
+    throw new ApiError(response.status, 'INVALID_RESPONSE', 'errors.responseFormat');
   }
   if (!response.ok || payload.status !== true) {
-    throw new ApiError(
-      get(payload, 'error.message', '请求失败，请稍后重试'),
-      response.status,
-      get(payload, 'error.code', 'REQUEST_FAILED'),
-      get(payload, 'error.fields'),
-    );
+    throw new ApiError(response.status, 'REQUEST_FAILED', 'errors.request', payload.error);
   }
   if (!Object.hasOwn(payload, 'data')) {
-    throw new ApiError('服务响应缺少数据', response.status, 'INVALID_RESPONSE');
+    throw new ApiError(response.status, 'INVALID_RESPONSE', 'errors.noData');
   }
   return payload.data;
 }

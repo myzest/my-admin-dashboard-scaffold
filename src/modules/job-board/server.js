@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { getRequestLocale } from '../../i18n/server.js';
 import { requireUser } from '../auth/server.js';
 import { createJobQueue, waitForJobReady, logJobError } from '../../server/job-queue.js';
 import { createJobBoardApp } from './board-app.js';
@@ -11,7 +12,8 @@ const state = (globalThis.adminStarterJobBoardQueue ||= {
   isStopping: false,
   hasShutdownHandlers: false,
 });
-let boardApp;
+// Bull Board keeps its UI configuration on the adapter. Share the queue, not the locale.
+const boardApps = new Map();
 
 async function getJobBoardQueue() {
   if (state.isStopping) throw new Error('JOB_BOARD_STOPPING');
@@ -52,7 +54,9 @@ export async function serveJobBoard(req, res) {
   try {
     const user = await requireUser(req, res, 'admin');
     const queue = await getJobBoardQueue();
-    boardApp ||= createJobBoardApp(queue);
+    const locale = getRequestLocale(req);
+    if (!boardApps.has(locale)) boardApps.set(locale, createJobBoardApp(queue, locale));
+    const boardApp = boardApps.get(locale);
     // Express changes the response prototype, but Next's own response helpers would shadow it.
     delete res.status;
     delete res.json;

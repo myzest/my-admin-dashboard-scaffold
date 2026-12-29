@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Alert, Button, Form, Input } from '@arco-design/web-react';
@@ -8,12 +9,13 @@ import useSubmit from '@/lib/useSubmit';
 import { getHomePath } from '@/config/access';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
-import { createFieldRules } from '@/lib/validation';
+import { getFieldRules } from '@/components/field-rules';
 import { loginSchema } from './schema';
 import AuthPanel from './AuthPanel';
 import styles from './AuthPanel.module.css';
 
 export default function LoginForm() {
+  const t = useTranslations();
   const { isSubmitting, error, createSubmitHandler } = useSubmit();
   const form = useFormErrors(error);
   const router = useRouter();
@@ -25,16 +27,14 @@ export default function LoginForm() {
   });
 
   return (
-    <AuthPanel title="登录工作台" documentTitle="登录">
+    <AuthPanel title={t('auth.signInTitle')} documentTitle={t('auth.signIn')}>
       {router.query.registered === '1' ? (
-        <Alert type="success" content="账号已创建，请登录。" className={styles.error} />
+        <Alert type="success" content={t('auth.registered')} className={styles.error} />
       ) : null}
       {router.query.passwordChanged === '1' ? (
-        <Alert type="success" content="密码已修改，请重新登录。" className={styles.error} />
+        <Alert type="success" content={t('auth.passwordChanged')} className={styles.error} />
       ) : null}
-      {error ? (
-        <Alert type="error" content={error.message} role="alert" className={styles.error} />
-      ) : null}
+      <RequestError error={error} />
       <Form
         form={form}
         id="login-form"
@@ -44,37 +44,38 @@ export default function LoginForm() {
         disabled={isSubmitting}
       >
         <Form.Item
-          label="账号"
+          label={t('auth.account')}
           field="username"
-          rules={createFieldRules(loginSchema.shape.username)}
+          rules={getFieldRules(loginSchema.shape.username)}
         >
           <Input
             prefix={<IconUser />}
             autoComplete="username"
-            placeholder="请输入账号"
+            placeholder={t('auth.enterAccount')}
             maxLength={64}
           />
         </Form.Item>
         <Form.Item
-          label="密码"
+          label={t('auth.password')}
           field="password"
-          rules={createFieldRules(loginSchema.shape.password)}
+          rules={getFieldRules(loginSchema.shape.password)}
         >
           <Input.Password
             prefix={<IconLock />}
             autoComplete="current-password"
-            placeholder="请输入密码"
+            placeholder={t('auth.enterPassword')}
             maxLength={72}
           />
         </Form.Item>
         <Button type="primary" htmlType="submit" long size="large" loading={isSubmitting}>
-          登录
+          {t('auth.signIn')}
         </Button>
       </Form>
       <RequestError error={registrationError} onRetry={() => mutate()} />
       {registration?.allowRegistration ? (
         <p className={styles.footer}>
-          还没有账号？<Link href="/register">创建账号</Link>
+          {t('auth.noAccount')}
+          <Link href="/register">{t('auth.createAccount')}</Link>
         </p>
       ) : null}
     </AuthPanel>

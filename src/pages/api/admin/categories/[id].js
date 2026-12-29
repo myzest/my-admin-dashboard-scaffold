@@ -14,7 +14,7 @@ export default createApiHandler(
   {
     GET: async ({ req }) => {
       const category = await getCategoryById(categoryIdSchema.parse(req.query.id));
-      if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', '分类不存在');
+      if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'errors.categoryNotFound');
       return category;
     },
     PUT: ({ req, body, user }) =>

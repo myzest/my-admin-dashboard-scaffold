@@ -9,6 +9,7 @@ export default defineConfig({
   timeout: 60000,
   use: {
     baseURL,
+    locale: 'zh-CN',
     viewport: { width: 1440, height: 960 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',

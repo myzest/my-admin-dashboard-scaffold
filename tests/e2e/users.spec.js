@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
-import { site } from '../../src/config/site.js';
+import { getSiteName } from '../../src/config/site.js';
 import { expectListRefreshRecovery } from '../helpers/refresh.js';
 import { setRegistration } from '../helpers/registration.js';
 
@@ -32,8 +32,8 @@ test('admin and ordinary users complete registration, balance and account flows'
   try {
     await login(page, process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD);
     await expect(page).toHaveURL('/admin/users');
-    await expect(page).toHaveTitle(`用户管理 · ${site.name}`);
-    await expect(page.getByRole('complementary', { name: '主导航' })).toContainText(site.name);
+    await expect(page).toHaveTitle(`用户管理 · ${getSiteName()}`);
+    await expect(page.getByRole('complementary', { name: '主导航' })).toContainText(getSiteName());
     const settingResponse = await page.request.get('/api/admin/settings/registration');
     expect(settingResponse.status()).toBe(200);
     previousRegistration = (await settingResponse.json()).data.allowRegistration;
@@ -107,10 +107,15 @@ test('admin and ordinary users complete registration, balance and account flows'
     expect(balanceRequests[0].amount).toBe('1.2345');
     await expect(dialog.getByRole('alert').filter({ hasText: '网络连接失败' })).toBeVisible();
     await dialog.getByRole('button', { name: '取消', exact: true }).click();
-    await row.getByRole('button', { name: '调整余额', exact: true }).click();
-    await expect(retryAdjustment).toBeEnabled();
-    await expect(dialog.getByLabel('金额', { exact: true })).toHaveValue('1.2345');
-    await dialog.getByRole('button', { name: '取消', exact: true }).click();
+    await page.getByRole('button', { name: '切换语言' }).click();
+    await page.getByRole('menuitem', { name: 'English' }).click();
+    await row.getByRole('button', { name: 'Adjust balance', exact: true }).click();
+    await expect(dialog.getByRole('button', { name: 'Retry adjustment' })).toBeEnabled();
+    await expect(dialog.getByLabel('Amount', { exact: true })).toHaveValue('1.2345');
+    await expect(dialog.getByLabel('Reason', { exact: true })).toHaveValue(reason);
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Change language' }).click();
+    await page.getByRole('menuitem', { name: '简体中文' }).click();
     await page.reload();
     await row.getByRole('button', { name: '调整余额', exact: true }).click();
     await expect(retryAdjustment).toBeEnabled();
@@ -155,6 +160,7 @@ test('admin and ordinary users complete registration, balance and account flows'
     await page.screenshot({ path: '.local/screenshots/balance-logs.png', fullPage: true });
 
     memberContext = await browser.newContext({
+      locale: 'zh-CN',
       baseURL: new URL(page.url()).origin,
       viewport: { width: 1440, height: 960 },
     });
@@ -243,8 +249,13 @@ test('admin and ordinary users complete registration, balance and account flows'
         })
       ).status(),
     ).toBe(200);
-    await memberPage.getByRole('button', { name: '刷新', exact: true }).click();
+    await memberPage.getByRole('button', { name: '切换语言' }).click();
+    await memberPage.getByRole('menuitem', { name: 'Русский' }).click();
+    await expect(memberPage.getByRole('heading', { name: 'Обзор' })).toBeVisible();
+    await memberPage.getByRole('button', { name: 'Обновить', exact: true }).click();
     await expect(memberPage.getByText('1.2346', { exact: true })).toBeVisible();
+    await memberPage.getByRole('button', { name: 'Сменить язык' }).click();
+    await memberPage.getByRole('menuitem', { name: '简体中文' }).click();
     await memberPage.route('**/api/user/me', (route) =>
       route.fulfill({
         status: 503,

@@ -42,7 +42,7 @@ export async function createOperationLog(
   operationActionSchema.parse(action);
   const operator = await getUserById(operationIdSchema.parse(operatorId), { transaction });
   if (operator?.role !== 'admin' || !operator.isEnabled) {
-    throw new HttpError(403, 'FORBIDDEN', '只有管理员可以执行此操作');
+    throw new HttpError(403, 'FORBIDDEN', 'errors.adminOnly');
   }
   const { targetType, fields } = OPERATION_DEFINITIONS[action];
   // User deletion removes all identifying history; the final event contains no target identity.

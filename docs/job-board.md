@@ -1,6 +1,6 @@
 # 后台任务面板
 
-管理员登录后，从“后台任务”进入 `/admin/jobs`。页面保留现有导航，通过同源 iframe 展示 Bull Board 原版简体中文 UI。面板接入当前环境的 `background` 队列，Redis 地址和队列前缀与 Worker 一致。
+管理员登录后，从“后台任务”进入 `/admin/jobs`。页面保留现有导航，通过同源 iframe 展示 Bull Board 原生界面。切换工作台语言时会重新加载面板，不重复提交队列操作。面板默认跟随工作台语言，保留 Bull Board 内单独设置的语言偏好。面板接入当前环境的 `background` 队列，Redis 地址和队列前缀与 Worker 一致。
 
 采用同版本的 `@bull-board/api`、`@bull-board/ui`、`@bull-board/express`，由 Next.js Pages Router 的 API Route 承载 Express 适配器；没有额外监听端口。UI 静态资源来自安装包，生产部署仍须安装运行依赖。
 
@@ -55,4 +55,4 @@ Web 集成／浏览器测试自动启动带随机认证、随机端口、临时�
 
 ## 本次记录的待确认项
 
-Bull Board 9.10.5 原版 HTML 引用了 Google Fonts。是否要求字体完全离线尚未确认，本次保留原版资源引用和浏览器字体回退，不修改上游构建产物或新增字体下载流程。
+Bull Board 9.10.5 原版 HTML 引用了 Google Fonts。是否要求字体完全离线尚未确认，本次保留原版资源引用和浏览器字体回退，不修改上游构建产物或新增字体下载流程。仅在面板浏览器测试中拦截外部字体样式表，避免网络等待阻塞面板加载。

@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { Button, Form, Message, Spin, Switch } from '@arco-design/web-react';
 import useSWR from 'swr';
 import { useAuthRequest } from '@/modules/auth/client';
@@ -5,12 +6,13 @@ import { AdminLayout } from '@/modules/auth/admin/client';
 import PageHeader from '@/components/PageHeader';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
-import { createFieldRules } from '@/lib/validation';
+import { getFieldRules } from '@/components/field-rules';
 import useSubmit from '@/lib/useSubmit';
 import { registrationSettingsSchema } from './schema';
 import styles from '@/styles/workspace.module.css';
 
 export default function SettingsPage({ user }) {
+  const t = useTranslations();
   const [message, messageHolder] = Message.useMessage();
   const { isSubmitting, error: saveError, createSubmitHandler } = useSubmit();
   const form = useFormErrors(saveError);
@@ -23,17 +25,17 @@ export default function SettingsPage({ user }) {
       body: values,
     });
     await mutate(result, { revalidate: false });
-    message.success('注册设置已保存');
+    message.success(t('settings.saved'));
   });
 
   return (
     <AdminLayout user={user}>
       {messageHolder}
-      <PageHeader title="系统设置" />
-      <section className={styles.panel} aria-label="注册设置">
-        <h2>注册设置</h2>
+      <PageHeader title={t('navigation.settings')} />
+      <section className={styles.panel} aria-label={t('settings.registration')}>
+        <h2>{t('settings.registration')}</h2>
         <RequestError error={error} onRetry={() => mutate()} />
-        {isLoading ? <Spin tip="正在加载…" /> : null}
+        {isLoading ? <Spin tip={t('common.loading')} /> : null}
         {data ? (
           <div className={styles.form}>
             <RequestError error={saveError} />
@@ -47,15 +49,19 @@ export default function SettingsPage({ user }) {
               disabled={isSubmitting}
             >
               <Form.Item
-                label="允许自行注册"
+                label={t('settings.allowRegistration')}
                 field="allowRegistration"
                 triggerPropName="checked"
-                rules={createFieldRules(registrationSettingsSchema.shape.allowRegistration)}
+                rules={getFieldRules(registrationSettingsSchema.shape.allowRegistration)}
               >
-                <Switch checkedText="开" uncheckedText="关" aria-label="允许自行注册" />
+                <Switch
+                  checkedText={t('common.on')}
+                  uncheckedText={t('common.off')}
+                  aria-label={t('settings.allowRegistration')}
+                />
               </Form.Item>
               <Button type="primary" htmlType="submit" loading={isSubmitting}>
-                保存设置
+                {t('settings.save')}
               </Button>
             </Form>
           </div>

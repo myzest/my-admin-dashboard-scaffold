@@ -1,9 +1,8 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { ConfigProvider } from '@arco-design/web-react';
-import zhCN from '@arco-design/web-react/lib/locale/zh-CN';
 import { SWRConfig } from 'swr';
 import { request } from '@/lib/request';
+import LocaleProvider from '@/i18n/LocaleProvider';
 import LayoutPreferencesProvider from '@/components/LayoutPreferencesProvider';
 import '@arco-design/web-react/dist/css/arco.css';
 import '@/styles/globals.css';
@@ -19,7 +18,7 @@ export default function App({ Component, pageProps }) {
   const userId = pageProps.user?.id;
 
   return (
-    <ConfigProvider locale={zhCN} size="default">
+    <LocaleProvider initialLocale={pageProps.locale}>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
@@ -37,6 +36,6 @@ export default function App({ Component, pageProps }) {
           <Component {...pageProps} />
         </SWRConfig>
       </LayoutPreferencesProvider>
-    </ConfigProvider>
+    </LocaleProvider>
   );
 }

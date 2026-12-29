@@ -34,10 +34,10 @@ export async function authenticateUser({ username, password }, { transaction } =
   });
   const isValidPassword = await bcrypt.compare(password, user?.passwordHash || DUMMY_PASSWORD_HASH);
   if (!user || !isValidPassword) {
-    throw new HttpError(401, 'INVALID_CREDENTIALS', '用户名或密码错误');
+    throw new HttpError(401, 'INVALID_CREDENTIALS', 'errors.invalidCredentials');
   }
   if (!user.isEnabled) {
-    throw new HttpError(403, 'ACCOUNT_DISABLED', '账号已停用，请联系管理员');
+    throw new HttpError(403, 'ACCOUNT_DISABLED', 'errors.disabled');
   }
   return getPublicUser(user);
 }
@@ -48,7 +48,7 @@ export async function getLockedUser(where, transaction) {
     transaction,
     lock: transaction.LOCK.UPDATE,
   });
-  if (!user) throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+  if (!user) throw new HttpError(404, 'USER_NOT_FOUND', 'errors.userNotFound');
   return user;
 }
 
@@ -56,8 +56,8 @@ export async function changeAccountPassword(account, values, { transaction }) {
   const { currentPassword, newPassword } = changePasswordSchema.parse(values);
   const user = await getLockedUser(account, transaction);
   if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    throw new HttpError(400, 'INVALID_CURRENT_PASSWORD', '原密码不正确', {
-      currentPassword: '原密码不正确',
+    throw new HttpError(400, 'INVALID_CURRENT_PASSWORD', 'errors.currentPassword', {
+      currentPassword: 'errors.currentPassword',
     });
   }
   await user.update({ passwordHash: await bcrypt.hash(newPassword, 12) }, { transaction });
@@ -87,7 +87,9 @@ export async function createUserAccount(values, { transaction } = {}) {
     return getPublicUser(user);
   } catch (error) {
     if (error instanceof UniqueConstraintError) {
-      throw new HttpError(409, 'USERNAME_EXISTS', '用户名已存在', { username: '用户名已存在' });
+      throw new HttpError(409, 'USERNAME_EXISTS', 'errors.usernameExists', {
+        username: 'errors.usernameExists',
+      });
     }
     throw error;
   }

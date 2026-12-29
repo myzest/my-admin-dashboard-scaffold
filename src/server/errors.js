@@ -1,6 +1,6 @@
 export class HttpError extends Error {
-  constructor(status, code, message, fields) {
-    super(message);
+  constructor(status, code, messageKey, fields) {
+    super(messageKey);
     this.name = 'HttpError';
     this.status = status;
     this.code = code;

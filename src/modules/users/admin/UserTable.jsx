@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'use-intl';
 import Link from 'next/link';
 import { Button, Dropdown, Empty, Menu, Space, Tag } from '@arco-design/web-react';
 import AdaptiveTable from '@/components/AdaptiveTable';
@@ -14,49 +15,58 @@ export default function UserTable({
   onResetPassword,
   onChangeStatus,
 }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const columns = [
     { title: 'ID', dataIndex: 'id', width: 110, fixed: 'left' },
     {
-      title: '用户名',
+      title: t('common.username'),
       dataIndex: 'username',
       width: 160,
       fixed: 'left',
       render: (value) => <ExpandableText>{value}</ExpandableText>,
     },
     {
-      title: '显示名称',
+      title: t('common.displayName'),
       dataIndex: 'displayName',
       width: 160,
       render: (value) => <ExpandableText>{value}</ExpandableText>,
     },
     {
-      title: '状态',
+      title: t('common.status'),
       dataIndex: 'isEnabled',
       width: 100,
       render: (isEnabled) => (
-        <Tag color={isEnabled ? 'green' : 'gray'}>{isEnabled ? '已启用' : '已停用'}</Tag>
+        <Tag color={isEnabled ? 'green' : 'gray'}>
+          {isEnabled ? t('common.enabled') : t('common.disabled')}
+        </Tag>
       ),
     },
     {
-      title: '余额',
+      title: t('common.balance'),
       dataIndex: 'balance',
       width: 220,
       align: 'right',
       render: (value) => <span className={styles.amount}>{value}</span>,
     },
-    { title: '创建时间', dataIndex: 'createdAt', width: 180, render: formatDateTime },
     {
-      title: '操作',
+      title: t('users.createdAt'),
+      dataIndex: 'createdAt',
+      width: 180,
+      render: (value) => formatDateTime(value, locale),
+    },
+    {
+      title: t('common.actions'),
       key: 'actions',
-      width: 224,
+      width: locale === 'zh-CN' ? 224 : 304,
       fixed: 'right',
       render: (_, user) => (
         <Space size={0} className={styles.rowActions}>
           <Button type="text" size="small" onClick={() => onEdit(user)}>
-            编辑
+            {t('common.edit')}
           </Button>
           <Button type="text" size="small" onClick={() => onAdjustBalance(user)}>
-            调整余额
+            {t('balance.adjust')}
           </Button>
           <Dropdown
             trigger="click"
@@ -70,16 +80,16 @@ export default function UserTable({
                   href={`/admin/balance-logs?userId=${user.id}`}
                   onKeyDown={undefined}
                 >
-                  日志
+                  {t('users.logs')}
                 </Menu.Item>
                 <Menu.Item key="password" onClick={() => onResetPassword(user)}>
-                  重置密码
+                  {t('users.resetPassword')}
                 </Menu.Item>
                 <Menu.Item key="status" onClick={() => onChangeStatus(user)}>
-                  {user.isEnabled ? '停用' : '启用'}
+                  {user.isEnabled ? t('users.disable') : t('users.enable')}
                 </Menu.Item>
                 <Menu.Item key="delete" onClick={() => onDelete(user)}>
-                  <span className={styles.danger}>删除</span>
+                  <span className={styles.danger}>{t('common.delete')}</span>
                 </Menu.Item>
               </Menu>
             }
@@ -90,7 +100,7 @@ export default function UserTable({
               aria-haspopup="menu"
               onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
             >
-              更多
+              {t('common.more')}
             </Button>
           </Dropdown>
         </Space>
@@ -105,13 +115,9 @@ export default function UserTable({
       scroll={{ x: columns.reduce((width, column) => width + column.width, 0) }}
       noDataElement={
         tableProps.loading ? (
-          '正在加载…'
+          t('common.loading')
         ) : (
-          <Empty
-            description={
-              hasSearch ? '没有匹配的用户，请调整关键词。' : '暂无用户，点击“新增用户”开始。'
-            }
-          />
+          <Empty description={hasSearch ? t('users.noMatches') : t('users.empty')} />
         )
       }
     />

@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
 import { Table } from '@arco-design/web-react';
 import useMediaQuery from './useMediaQuery';
@@ -8,6 +9,7 @@ const TableHeader = forwardRef(function TableHeader(props, ref) {
 });
 
 const TableBody = forwardRef(function TableBody({ style, ...props }, ref) {
+  const t = useTranslations();
   return (
     <div
       {...props}
@@ -15,7 +17,7 @@ const TableBody = forwardRef(function TableBody({ style, ...props }, ref) {
       data-table-body
       tabIndex={0}
       role="region"
-      aria-label="表格内容"
+      aria-label={t('common.tableBody')}
       style={{ ...style, height: style?.maxHeight, overscrollBehavior: 'contain' }}
     />
   );
@@ -44,7 +46,7 @@ export default function AdaptiveTable({
   const [dimensions, setDimensions] = useState({
     body: minBodyHeight,
     chrome: 0,
-    isCompact: false,
+    width: 0,
   });
 
   useLayoutEffect(() => {
@@ -59,11 +61,11 @@ export default function AdaptiveTable({
       const chrome =
         (header?.getBoundingClientRect().height || 0) + headerMargin + (footer?.offsetHeight || 0);
       const body = Math.max(minBodyHeight, Math.floor(frame.clientHeight - chrome));
-      const isCompact = frame.clientWidth < 480;
+      const width = frame.clientWidth;
       setDimensions((previous) =>
-        previous.body === body && previous.chrome === chrome && previous.isCompact === isCompact
+        previous.body === body && previous.chrome === chrome && previous.width === width
           ? previous
-          : { body, chrome, isCompact },
+          : { body, chrome, width },
       );
     }
 
@@ -85,12 +87,17 @@ export default function AdaptiveTable({
     frameRef.current?.querySelector('[data-table-body]')?.scrollTo({ top: 0 });
   }, [currentPage, pageSize]);
 
+  // Leave enough space between pinned columns to read each scrolling column in full.
+  const fixedWidth = columns.reduce((sum, column) => sum + (column.fixed ? column.width : 0), 0);
+  const canPin =
+    !isMobile &&
+    !columns.some((column) => !column.fixed && column.width > dimensions.width - fixedWidth);
   const paginationProps =
     pagination === false
       ? false
       : {
           ...pagination,
-          ...(dimensions.isCompact ? { simple: true, showTotal: false } : {}),
+          ...(dimensions.width < 480 ? { simple: true, showTotal: false } : {}),
           style: { ...pagination?.style, flexWrap: 'wrap', rowGap: 8 },
         };
 
@@ -104,7 +111,7 @@ export default function AdaptiveTable({
       <Table
         {...tableProps}
         className={[styles.table, tableProps.className].filter(Boolean).join(' ')}
-        columns={isMobile ? columns.map((column) => ({ ...column, fixed: undefined })) : columns}
+        columns={canPin ? columns : columns.map((column) => ({ ...column, fixed: undefined }))}
         data={data}
         scroll={{ ...scroll, y: dimensions.body }}
         pagination={paginationProps}

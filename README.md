@@ -95,9 +95,11 @@ npm run admin:reset-password
 
 数据库与会话配置独立：`db:migrate` 只需要数据库配置，首次 `db:seed` 还需要初始管理员输入；统一应用入口检查数据库、会话、代理和队列配置，Worker 启动时验证数据库与 Redis 连接。
 
-## 站点名称与 Logo
+## 界面语言与站点品牌
 
-修改 `src/config/site.js` 的 `name` 和 `logo` 即可统一登录页、注册页、侧栏及页面标题。`logo` 为空时使用默认图标；自定义图片放入 `public/`，例如 `public/logo.svg` 对应 `logo: '/logo.svg'`。生产环境修改后重新构建部署。
+支持简体中文、英文和俄语。首次访问按浏览器的 `Accept-Language` 选择语言，未匹配时使用简体中文。登录页、注册页和工作台顶部都能切换语言。手动选择保存在当前浏览器的 `starter_locale` Cookie 中，优先于浏览器语言，退出登录后保留。
+
+修改 `src/config/site.js` 的 `name` 和 `logo` 即可统一登录页、注册页、侧栏及页面标题。`name` 可以按语言配置，也可以直接写成固定品牌名，例如 `name: 'Example'`。`logo` 为空时使用默认图标；自定义图片放入 `public/`，例如 `public/logo.svg` 对应 `logo: '/logo.svg'`。修改默认站点名称后运行 `npm run openapi:generate` 同步契约标题。生产环境修改后重新构建部署。
 
 ## 普通服务器部署
 
@@ -174,9 +176,11 @@ database/migrations/     数据库迁移
 
 API 统一返回 `{ status, data, error }`，错误同时使用对应 HTTP 状态码；分页数据为 `{ items, pagination: { page, pageSize, total } }`。普通函数返回业务数据或抛错；单条查询无结果返回 `null`。
 
-字段错误使用可选的 `error.fields`，例如 `{ username: '用户名已存在' }`，整体错误仍保留 `code` 和 `message`。表单通过 `createFieldRules(schema)` 复用所属模块的 Zod 字段规则，通过 `useFormErrors(error)` 将服务端错误显示到已注册字段；输入保留，修改后重新校验。共享 schema 必须可在浏览器执行，不能依赖数据库、环境密钥或 Node.js 专用 API。
+三种语言的文案集中在 `src/i18n/messages/`。组件使用 `useTranslations()` 读取文案；Zod 校验使用 `validation.*` 键，`HttpError` 使用 `errors.*` 键，由 API 层按请求语言翻译。客户端按 `error.code` 判断业务结果，不依赖文案。切换语言时，前端校验和网络提示立即更新，不重新提交表单或查询列表。已返回的服务端错误保留原文，下一次请求按新语言返回。已打开的 [Bull Board 面板](docs/job-board.md) 会重新加载。
 
-`createFieldRules` 只校验，不改写表单值；需要本地持久化的输入应先规范化，恢复记录时复用同一 schema，避免校验接受的值无法恢复。
+字段错误使用可选的 `error.fields`，例如 `{ username: '用户名已存在' }`，整体错误仍保留 `code` 和 `message`。表单通过 `getFieldRules(schema)` 复用所属模块的 Zod 字段规则，通过 `useFormErrors(error)` 将服务端错误显示到已注册字段；输入保留，修改后重新校验。共享 schema 必须可在浏览器执行，不能依赖数据库、环境密钥或 Node.js 专用 API。
+
+`getFieldRules` 只校验，不改写表单值；需要本地持久化的输入应先规范化，恢复记录时复用同一 schema，避免校验接受的值无法恢复。
 
 新业务需要记录管理员变更时，通过 `modules/operation-logs/server.js` 的 `createOperationLog` 写入，并传入业务事务；在日志模块声明动作和字段白名单。API 只传当前会话的 `user.id`，不接受客户端指定操作者。用户关联记录设置 `userId` 外键，沿用硬删除清理规则。
 

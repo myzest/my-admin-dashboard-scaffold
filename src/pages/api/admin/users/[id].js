@@ -14,7 +14,7 @@ export default createApiHandler(
     GET: async ({ req }) => {
       const user = await getManagedUserById(req.query.id);
       if (!user) {
-        throw new HttpError(404, 'USER_NOT_FOUND', '用户不存在');
+        throw new HttpError(404, 'USER_NOT_FOUND', 'errors.userNotFound');
       }
       return user;
     },

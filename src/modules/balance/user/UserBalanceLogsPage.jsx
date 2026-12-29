@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { Button } from '@arco-design/web-react';
 import { IconRefresh } from '@arco-design/web-react/icon';
 import usePaginatedList from '@/lib/usePaginatedList';
@@ -8,16 +9,17 @@ import BalanceLogTable from '../BalanceLogTable';
 import styles from '@/styles/workspace.module.css';
 
 export default function UserBalanceLogsPage({ user }) {
+  const t = useTranslations();
   const list = usePaginatedList('/api/user/balance-logs');
 
   return (
     <UserLayout user={user}>
-      <PageHeader title="余额日志">
+      <PageHeader title={t('navigation.balanceLogs')}>
         <Button icon={<IconRefresh />} loading={list.isValidating} onClick={list.refresh}>
-          刷新
+          {t('common.refresh')}
         </Button>
       </PageHeader>
-      <section className={`${styles.panel} ${styles.listPanel}`} aria-label="余额日志列表">
+      <section className={`${styles.panel} ${styles.listPanel}`} aria-label={t('balance.list')}>
         <RequestError error={list.error} onRetry={list.refresh} />
         {!list.error || list.data ? <BalanceLogTable tableProps={list.tableProps} /> : null}
       </section>

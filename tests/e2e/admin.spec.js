@@ -169,10 +169,13 @@ test('administrator completes CRUD, error recovery, pagination and logout', asyn
       expect([200, 404]).toContain(response.status());
     }
     ids.clear();
-    await page.getByRole('button', { name: '退出', exact: true }).click();
+    await page.getByRole('button', { name: '切换语言' }).click();
+    await page.getByRole('menuitem', { name: 'English' }).click();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL('/login');
     await page.goto('/admin/categories');
     await expect(page).toHaveURL('/login');
+    await expect(page.getByRole('heading', { name: 'Sign in to your workspace' })).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     for (const id of ids) {

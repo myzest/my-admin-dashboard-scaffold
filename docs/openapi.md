@@ -14,7 +14,7 @@
 
 管理员登录后，在侧栏进入“接口文档”（`/admin/api-docs`），查看响应结构、调用示例并下载标准 OpenAPI JSON。页面复用管理员权限守卫，普通用户和访客不能访问。文档使用本地依赖 Scalar 渲染，只在文档页面加载；请求直接发送到当前部署地址。
 
-也可以在命令行生成契约文件：
+Scalar 界面和在线接口说明跟随工作台语言。下载的 JSON 始终使用原始契约，与以下命令生成的文件一致：
 
 ```bash
 npm run openapi:generate
@@ -26,7 +26,7 @@ npm run openapi:generate
 
 ## 扩展与兼容
 
-- 契约源文件为 `src/modules/openapi/server.js`，响应 Schema 使用 Zod，OpenAPI Schema 通过 `z.toJSONSchema` 生成。修改契约后重新运行生成命令，不手改生成文件。
+- `src/modules/openapi/server.js` 用 Zod 定义响应并通过 `z.toJSONSchema` 生成 Schema；`src/modules/openapi/document.js` 使用这些 Schema 组装契约。修改契约后重新运行生成命令，不手改生成文件。
 - 当前示例没有输入参数。后续增加业务接口时，复用所属模块的 Zod 输入规则，按输入模式转换；自定义 `refine`、字符串规范化等规则仍需描述和实际接口测试，生成成功不等于能完整表达运行时语义。
 - `info.version` 是接口契约版本，当前为 `1.0.0`。新增兼容字段可更新小版本；移除字段、改变类型、状态码或认证要求前，应先设计新版本与调用方迁移方案。
 - 本轮只描述 `/health`，未把现有管理端与用户端 API 声明为开放接口。第三方业务调用的凭证、权限范围和调用限制，在具体业务接口接入时再确定。

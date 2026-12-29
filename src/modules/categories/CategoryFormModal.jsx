@@ -1,13 +1,15 @@
+import { useTranslations } from 'use-intl';
 import { useId } from 'react';
 import { Alert, Form, Input, Switch } from '@arco-design/web-react';
 import ResponsiveModal from '@/components/ResponsiveModal';
 import pick from 'lodash/pick';
 import useFormErrors from '@/components/useFormErrors';
-import { createFieldRules } from '@/lib/validation';
+import { getFieldRules } from '@/components/field-rules';
 import { categorySchema } from './schema';
 import styles from '@/styles/workspace.module.css';
 
 export default function CategoryFormModal({ category, isSaving, error, onSubmit, onCancel }) {
+  const t = useTranslations();
   const formId = useId();
   const form = useFormErrors(error);
   const initialValues = category
@@ -17,8 +19,8 @@ export default function CategoryFormModal({ category, isSaving, error, onSubmit,
   return (
     <ResponsiveModal
       visible
-      title={category ? '编辑分类' : '新增分类'}
-      okText={category ? '保存修改' : '创建分类'}
+      title={category ? t('categories.edit') : t('categories.add')}
+      okText={category ? t('common.saveChanges') : t('categories.create')}
       confirmLoading={isSaving}
       okButtonProps={{ htmlType: 'submit', form: formId }}
       onCancel={onCancel}
@@ -35,31 +37,35 @@ export default function CategoryFormModal({ category, isSaving, error, onSubmit,
         disabled={isSaving}
       >
         <Form.Item
-          label="分类名称"
+          label={t('categories.name')}
           field="name"
-          rules={createFieldRules(categorySchema.shape.name)}
+          rules={getFieldRules(categorySchema.shape.name)}
         >
-          <Input placeholder="例如：产品动态" maxLength={64} autoComplete="off" />
+          <Input placeholder={t('categories.example')} maxLength={64} autoComplete="off" />
         </Form.Item>
         <Form.Item
-          label="说明"
+          label={t('categories.description')}
           field="description"
-          rules={createFieldRules(categorySchema.shape.description)}
+          rules={getFieldRules(categorySchema.shape.description)}
         >
           <Input.TextArea
-            placeholder="简要说明分类的用途（选填）"
+            placeholder={t('categories.descriptionHint')}
             maxLength={500}
             showWordLimit
             autoSize={{ minRows: 3, maxRows: 6 }}
           />
         </Form.Item>
         <Form.Item
-          label="启用状态"
+          label={t('categories.enabled')}
           field="isEnabled"
           triggerPropName="checked"
-          rules={createFieldRules(categorySchema.shape.isEnabled)}
+          rules={getFieldRules(categorySchema.shape.isEnabled)}
         >
-          <Switch checkedText="开" uncheckedText="关" aria-label="启用分类" />
+          <Switch
+            checkedText={t('common.on')}
+            uncheckedText={t('common.off')}
+            aria-label={t('categories.enable')}
+          />
         </Form.Item>
       </Form>
     </ResponsiveModal>

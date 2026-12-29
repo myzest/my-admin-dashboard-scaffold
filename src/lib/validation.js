@@ -1,11 +1,18 @@
-export function createFieldRules(schema) {
+// Unlabelled Zod issues (e.g. an invalid JSON type) must not leak library text.
+function getValidationKey(issue) {
+  return issue.message.startsWith('validation.') ? issue.message : 'validation.invalid';
+}
+
+export function createFieldRules(schema, renderMessage) {
   return [
     {
       required: !schema.safeParse(undefined).success,
       ignoreEmptyString: false,
       validator(value, callback) {
         const result = schema.safeParse(value);
-        callback(result.success ? undefined : result.error.issues[0].message);
+        callback(
+          result.success ? undefined : renderMessage(getValidationKey(result.error.issues[0])),
+        );
       },
     },
   ];
@@ -23,7 +30,7 @@ export function getValidationFields(error) {
       !['constructor', 'prototype'].includes(field) &&
       !fields.has(field)
     ) {
-      fields.set(field, issue.message);
+      fields.set(field, getValidationKey(issue));
     }
   }
   return Object.fromEntries(fields);

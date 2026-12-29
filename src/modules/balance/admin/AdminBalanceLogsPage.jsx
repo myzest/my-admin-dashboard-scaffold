@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { Button, Input } from '@arco-design/web-react';
@@ -8,21 +9,17 @@ import PageHeader from '@/components/PageHeader';
 import ExpandableText from '@/components/ExpandableText';
 import ListToolbar from '@/components/ListToolbar';
 import RequestError from '@/components/RequestError';
-import BalanceLogTable, { balanceLogColumns } from '../BalanceLogTable';
+import BalanceLogTable from '../BalanceLogTable';
 import styles from '@/styles/workspace.module.css';
 
-const columns = [
-  balanceLogColumns[0],
-  {
-    title: '用户',
+export default function AdminBalanceLogsPage({ user }) {
+  const t = useTranslations();
+  const userColumn = {
+    title: t('common.user'),
     dataIndex: 'username',
     width: 150,
     render: (value) => <ExpandableText>{value}</ExpandableText>,
-  },
-  ...balanceLogColumns.slice(1),
-];
-
-export default function AdminBalanceLogsPage({ user }) {
+  };
   const router = useRouter();
   const activeUserId = typeof router.query.userId === 'string' ? router.query.userId : '';
   const [previousUserId, setPreviousUserId] = useState(activeUserId);
@@ -51,31 +48,31 @@ export default function AdminBalanceLogsPage({ user }) {
 
   return (
     <AdminLayout user={user}>
-      <PageHeader title="余额日志" />
-      <section className={`${styles.panel} ${styles.listPanel}`} aria-label="余额日志列表">
+      <PageHeader title={t('navigation.balanceLogs')} />
+      <section className={`${styles.panel} ${styles.listPanel}`} aria-label={t('balance.list')}>
         <ListToolbar
           activeFilterCount={Number(Boolean(activeUserId))}
           actions={
             <Button icon={<IconRefresh />} loading={list.isValidating} onClick={list.refresh}>
-              刷新
+              {t('common.refresh')}
             </Button>
           }
         >
           <form className={styles.search} onSubmit={filterLogs}>
             <Input
-              aria-label="按用户 ID 筛选"
-              placeholder="用户 ID，留空查看全部"
+              aria-label={t('balance.filter')}
+              placeholder={t('balance.filterHint')}
               inputMode="numeric"
               allowClear
               value={userId}
               onChange={setUserId}
             />
-            <Button htmlType="submit">查询</Button>
+            <Button htmlType="submit">{t('common.search')}</Button>
           </form>
         </ListToolbar>
         <RequestError error={list.error} onRetry={list.refresh} />
         {!list.error || list.data ? (
-          <BalanceLogTable tableProps={list.tableProps} columns={columns} />
+          <BalanceLogTable tableProps={list.tableProps} userColumn={userColumn} />
         ) : null}
       </section>
     </AdminLayout>

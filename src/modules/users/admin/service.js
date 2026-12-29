@@ -84,7 +84,9 @@ export async function updateUser(id, values, operatorId) {
     });
   } catch (error) {
     if (error instanceof UniqueConstraintError) {
-      throw new HttpError(409, 'USERNAME_EXISTS', '用户名已存在', { username: '用户名已存在' });
+      throw new HttpError(409, 'USERNAME_EXISTS', 'errors.usernameExists', {
+        username: 'errors.usernameExists',
+      });
     }
     throw error;
   }

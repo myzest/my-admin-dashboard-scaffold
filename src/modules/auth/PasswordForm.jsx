@@ -1,16 +1,18 @@
+import { useTranslations } from 'use-intl';
 import { useRouter } from 'next/router';
 import { Button, Form, Input } from '@arco-design/web-react';
 import { useSWRConfig } from 'swr';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import { changePasswordSchema } from '@/modules/users/client';
-import { createFieldRules } from '@/lib/validation';
+import { getFieldRules } from '@/components/field-rules';
 import useSubmit from '@/lib/useSubmit';
 import NewPasswordField from './NewPasswordField';
 import useAuthRequest from './useAuthRequest';
 import styles from '@/styles/workspace.module.css';
 
 export default function PasswordForm({ endpoint }) {
+  const t = useTranslations();
   const router = useRouter();
   const request = useAuthRequest();
   const { mutate } = useSWRConfig();
@@ -24,8 +26,8 @@ export default function PasswordForm({ endpoint }) {
   });
 
   return (
-    <section className={styles.panel} aria-label="修改密码">
-      <h2>修改密码</h2>
+    <section className={styles.panel} aria-label={t('auth.changePassword')}>
+      <h2>{t('auth.changePassword')}</h2>
       <div className={styles.form}>
         <RequestError error={error} />
         <Form
@@ -36,19 +38,19 @@ export default function PasswordForm({ endpoint }) {
           disabled={isSubmitting}
         >
           <Form.Item
-            label="当前密码"
+            label={t('auth.currentPassword')}
             field="currentPassword"
-            rules={createFieldRules(changePasswordSchema.shape.currentPassword)}
+            rules={getFieldRules(changePasswordSchema.shape.currentPassword)}
           >
             <Input.Password
-              placeholder="请输入当前密码"
+              placeholder={t('auth.enterCurrentPassword')}
               autoComplete="current-password"
               maxLength={72}
             />
           </Form.Item>
-          <NewPasswordField field="newPassword" label="新密码" />
+          <NewPasswordField field="newPassword" label={t('auth.newPassword')} />
           <Button type="primary" htmlType="submit" loading={isSubmitting}>
-            修改密码
+            {t('auth.changePassword')}
           </Button>
         </Form>
       </div>

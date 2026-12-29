@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { useId } from 'react';
 import { Form } from '@arco-design/web-react';
 import ResponsiveModal from '@/components/ResponsiveModal';
@@ -7,14 +8,15 @@ import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 
 export default function UserFormModal({ user, isSaving, error, onSubmit, onCancel }) {
+  const t = useTranslations();
   const formId = useId();
   const form = useFormErrors(error);
 
   return (
     <ResponsiveModal
       visible
-      title={user ? '编辑用户' : '新增用户'}
-      okText={user ? '保存修改' : '创建用户'}
+      title={user ? t('users.edit') : t('users.add')}
+      okText={user ? t('common.saveChanges') : t('users.create')}
       confirmLoading={isSaving}
       okButtonProps={{ htmlType: 'submit', form: formId }}
       onCancel={onCancel}

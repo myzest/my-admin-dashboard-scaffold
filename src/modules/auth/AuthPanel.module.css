@@ -18,7 +18,7 @@
   color: var(--app-accent);
 }
 
-.brand > span:last-child {
+.brand > span:last-of-type {
   min-width: 0;
   overflow-wrap: anywhere;
 }

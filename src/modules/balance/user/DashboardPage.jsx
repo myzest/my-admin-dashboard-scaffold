@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { Button, Descriptions } from '@arco-design/web-react';
 import { IconRefresh } from '@arco-design/web-react/icon';
@@ -9,6 +10,7 @@ import styles from '@/styles/workspace.module.css';
 import dashboardStyles from './DashboardPage.module.css';
 
 export default function DashboardPage({ user }) {
+  const t = useTranslations();
   const { data, error, isValidating, mutate } = useSWR('/api/user/me', { fallbackData: { user } });
   const account = data.user;
 
@@ -18,31 +20,31 @@ export default function DashboardPage({ user }) {
 
   return (
     <UserLayout user={account}>
-      <PageHeader title="工作台">
+      <PageHeader title={t('navigation.dashboard')}>
         <Button icon={<IconRefresh />} loading={isValidating} onClick={refreshAccount}>
-          刷新
+          {t('common.refresh')}
         </Button>
       </PageHeader>
       <RequestError error={error} onRetry={refreshAccount} />
-      <section className={styles.panel} aria-label="我的余额">
-        <h2>我的余额</h2>
+      <section className={styles.panel} aria-label={t('balance.myBalance')}>
+        <h2>{t('balance.myBalance')}</h2>
         <p className={dashboardStyles.balance}>{account.balance}</p>
         <Link href="/user/balance-logs" className={styles.link}>
-          查看余额日志 →
+          {t('balance.viewHistory')}
         </Link>
       </section>
-      <section className={styles.panel} aria-label="我的账号">
-        <h2>我的账号</h2>
+      <section className={styles.panel} aria-label={t('balance.myAccount')}>
+        <h2>{t('balance.myAccount')}</h2>
         <Descriptions
           className={styles.accountDetails}
           column={1}
           data={[
-            { label: '用户名', value: account.username },
-            { label: '显示名称', value: account.displayName },
+            { label: t('common.username'), value: account.username },
+            { label: t('common.displayName'), value: account.displayName },
           ]}
         />
         <Link href="/user/profile" className={styles.link}>
-          管理个人资料 →
+          {t('balance.manageProfile')}
         </Link>
       </section>
     </UserLayout>

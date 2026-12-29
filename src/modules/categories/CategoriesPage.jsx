@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { Alert, Button, Input, Message, Space } from '@arco-design/web-react';
 import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
@@ -14,6 +15,7 @@ import CategoryTable from './CategoryTable';
 import styles from '@/styles/workspace.module.css';
 
 export default function CategoriesPage({ user }) {
+  const t = useTranslations();
   const [message, messageHolder] = Message.useMessage();
   const [keyword, setKeyword] = useState('');
   const [search, setSearch] = useState('');
@@ -40,14 +42,14 @@ export default function CategoriesPage({ user }) {
       body: values,
     });
     setEditor(null);
-    message.success(category ? '分类已更新' : '分类已创建');
+    message.success(category ? t('categories.updated') : t('categories.created'));
     await list.refresh();
   });
 
   const deleteCategory = createSubmitHandler(async () => {
     await request(`/api/admin/categories/${deletingCategory.id}`, { method: 'DELETE' });
     setDeletingCategory(null);
-    message.success('分类已删除');
+    message.success(t('categories.deleted'));
     await list.refresh();
   });
 
@@ -60,32 +62,32 @@ export default function CategoriesPage({ user }) {
   return (
     <AdminLayout user={user}>
       {messageHolder}
-      <PageHeader title="分类管理">
+      <PageHeader title={t('categories.title')}>
         <Button type="primary" icon={<IconPlus />} onClick={() => openEditor()}>
-          新增分类
+          {t('categories.add')}
         </Button>
       </PageHeader>
 
-      <section className={`${styles.panel} ${styles.listPanel}`} aria-label="分类列表">
+      <section className={`${styles.panel} ${styles.listPanel}`} aria-label={t('categories.list')}>
         <ListToolbar
           activeFilterCount={Number(Boolean(search))}
           actions={
             <Button icon={<IconRefresh />} loading={list.isValidating} onClick={list.refresh}>
-              刷新
+              {t('common.refresh')}
             </Button>
           }
         >
           <form onSubmit={searchCategories} className={styles.search}>
             <Input
-              aria-label="搜索分类名称"
-              placeholder="搜索分类名称"
+              aria-label={t('categories.search')}
+              placeholder={t('categories.search')}
               prefix={<IconSearch />}
               allowClear
               maxLength={64}
               value={keyword}
               onChange={setKeyword}
             />
-            <Button htmlType="submit">查询</Button>
+            <Button htmlType="submit">{t('common.search')}</Button>
           </form>
         </ListToolbar>
 
@@ -111,18 +113,18 @@ export default function CategoriesPage({ user }) {
       ) : null}
 
       <ResponsiveModal
-        title="删除分类"
+        title={t('categories.delete')}
         visible={Boolean(deletingCategory)}
         unmountOnExit
         confirmLoading={isSubmitting}
-        okText="确认删除"
+        okText={t('common.confirmDelete')}
         okButtonProps={{ status: 'danger' }}
         onOk={deleteCategory}
         onCancel={() => setDeletingCategory(null)}
       >
         <Space direction="vertical" style={{ width: '100%' }}>
           <p className={styles.description}>
-            确认删除“{deletingCategory?.name}”吗？删除后无法恢复。
+            {t('categories.deletePrompt', { name: deletingCategory?.name })}
           </p>
           {error ? <Alert type="error" content={error.message} role="alert" /> : null}
         </Space>

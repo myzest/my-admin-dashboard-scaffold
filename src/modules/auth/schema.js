@@ -4,10 +4,10 @@ import { currentPasswordSchema } from '../users/client.js';
 export const loginSchema = z
   .object({
     username: z
-      .string({ error: '请输入账号' })
+      .string({ error: 'validation.account' })
       .trim()
-      .min(1, '请输入账号')
-      .max(64, '用户名不能超过 64 个字符'),
+      .min(1, 'validation.account')
+      .max(64, 'validation.usernameMax'),
     password: currentPasswordSchema,
   })
   .strict();

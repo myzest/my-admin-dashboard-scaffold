@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { test, expect } from '../helpers/admin-session.js';
-import { site } from '../../src/config/site.js';
+import { getSiteName } from '../../src/config/site.js';
 
 test.beforeAll(async () => {
   await mkdir('.local/screenshots', { recursive: true });
@@ -47,6 +47,53 @@ async function expectPaginationAtTableBottom(page) {
     })
     .toBeLessThan(2);
 }
+
+test('changing language preserves list filters, pagination, amounts and row actions', async ({
+  page,
+}) => {
+  const listRequests = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/admin/users?')) listRequests.push(request.url());
+  });
+  await page.goto('/admin/users');
+  await page.getByLabel('搜索用户名或显示名称').fill('layout_user');
+  await page.getByRole('button', { name: '查询', exact: true }).click();
+  await page.getByLabel('下一页', { exact: true }).click();
+  const row = page.getByRole('row').filter({ hasText: '900010' });
+  await expect(row).toBeVisible();
+  const requestCount = listRequests.length;
+
+  await page.getByRole('button', { name: '切换语言' }).click();
+  await page.getByRole('menuitem', { name: 'Русский' }).click();
+  await expect(page).toHaveTitle(`Пользователи · ${getSiteName('ru-RU')}`);
+  await expect(page.getByLabel('Поиск по логину или имени')).toHaveValue('layout_user');
+  await expect(page.getByLabel('страница 2', { exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await expect(row).toContainText('9999999999999999.9999');
+  await expect(row).toContainText('长显示名称');
+  await expect(row.getByRole('button', { name: 'Ещё' })).toBeInViewport({ ratio: 1 });
+  expect(listRequests).toHaveLength(requestCount);
+
+  await expect(page.getByRole('menuitem', { name: 'Русский' })).toBeHidden();
+  await page.setViewportSize({ width: 820, height: 844 });
+  await page.getByRole('button', { name: 'Развернуть меню' }).click();
+  // On a narrow table the two pinned sides must not cover the middle columns.
+  await row.getByRole('button', { name: /长显示名称/ }).click();
+  await expect(page.locator('.arco-popover-content')).toContainText('长显示名称');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.arco-popover-content')).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: 'Открыть меню' })).toBeVisible();
+  await expectNoPageOverflow(page);
+  await page.getByRole('button', { name: 'Сменить язык' }).click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+  await expect(row).toBeVisible();
+  await expectNoPageOverflow(page);
+});
 
 test('table fills the viewport and keeps its header, scrollbar and pagination accessible', async ({
   page,
@@ -136,7 +183,7 @@ test('mobile drawer, compact pagination and tablet collapse work without losing 
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/admin/users');
-  await expect(page).toHaveTitle(`用户管理 · ${site.name}`);
+  await expect(page).toHaveTitle(`用户管理 · ${getSiteName()}`);
   await expect(page.getByRole('complementary', { name: '主导航' })).toBeHidden();
   await expect(page.getByRole('heading', { name: '用户管理', exact: true })).toBeInViewport({
     ratio: 1,
@@ -156,7 +203,7 @@ test('mobile drawer, compact pagination and tablet collapse work without losing 
   await expect(menuButton).toBeFocused();
   await menuButton.click();
   await navigation.getByRole('menuitem', { name: '分类示例', exact: true }).click();
-  await expect(page).toHaveTitle(`分类管理 · ${site.name}`);
+  await expect(page).toHaveTitle(`分类管理 · ${getSiteName()}`);
   await expect(page.getByRole('heading', { name: '分类管理', exact: true })).toBeInViewport({
     ratio: 1,
   });
@@ -243,7 +290,7 @@ test('ordinary pages and sidebar scroll independently while guest forms remain r
     ['/register', '注册', '创建账号'],
   ]) {
     await page.goto(path);
-    await expect(page).toHaveTitle(`${title} · ${site.name}`);
+    await expect(page).toHaveTitle(`${title} · ${getSiteName()}`);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,

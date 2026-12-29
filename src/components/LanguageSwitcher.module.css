@@ -1,0 +1,21 @@
+.switcher {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.name {
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .switcher {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 0;
+    font-size: 18px;
+  }
+
+  .name {
+    display: none;
+  }
+}

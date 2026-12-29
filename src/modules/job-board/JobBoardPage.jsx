@@ -1,3 +1,4 @@
+import { useTranslations, useLocale } from 'use-intl';
 import { useState } from 'react';
 import { Spin } from '@arco-design/web-react';
 import useSWR from 'swr';
@@ -6,26 +7,27 @@ import RequestError from '@/components/RequestError';
 import styles from './JobBoardPage.module.css';
 
 function JobBoardFrame({ onError }) {
+  const t = useTranslations();
   const [isLoaded, setIsLoaded] = useState(false);
 
   return (
     <div className={styles.frameContainer} aria-busy={!isLoaded}>
       <iframe
         className={styles.frame}
-        title="Bull Board 后台任务面板"
+        title={t('jobs.frame')}
         src="/api/admin/bull-board"
         onLoad={(event) => {
           // Browsers fire load even for failed iframe responses; error is not emitted.
           if (event.currentTarget.contentDocument?.getElementById('__UI_CONFIG__')) {
             setIsLoaded(true);
           } else {
-            onError(new Error('后台任务面板加载失败，请稍后重试'));
+            onError({ messageKey: 'jobs.loadFailed' });
           }
         }}
       />
       {!isLoaded ? (
         <div className={styles.loading} role="status">
-          <Spin tip="正在加载后台任务面板…" />
+          <Spin tip={t('jobs.loading')} />
         </div>
       ) : null}
     </div>
@@ -33,6 +35,8 @@ function JobBoardFrame({ onError }) {
 }
 
 export default function JobBoardPage({ user }) {
+  const t = useTranslations();
+  const locale = useLocale();
   const [frameError, setFrameError] = useState(null);
   const { data, error, isLoading, mutate } = useSWR('/api/admin/bull-board/_status', {
     refreshInterval: 30_000,
@@ -48,7 +52,7 @@ export default function JobBoardPage({ user }) {
 
   return (
     <AdminLayout user={user}>
-      <section className={styles.board} aria-label="后台任务面板">
+      <section className={styles.board} aria-label={t('jobs.panel')}>
         {displayError ? (
           <div className={styles.error}>
             <RequestError
@@ -58,10 +62,10 @@ export default function JobBoardPage({ user }) {
           </div>
         ) : isLoading || !data ? (
           <div className={styles.loading} role="status">
-            <Spin tip="正在连接后台任务服务…" />
+            <Spin tip={t('jobs.connecting')} />
           </div>
         ) : (
-          <JobBoardFrame onError={setFrameError} />
+          <JobBoardFrame key={locale} onError={setFrameError} />
         )}
       </section>
     </AdminLayout>

@@ -19,7 +19,7 @@ export async function changeUserBalance(userId, input, operatorId) {
         attributes: ['id', 'username'],
         transaction,
       });
-      if (!operator) throw new HttpError(403, 'FORBIDDEN', '只有管理员可以调整余额');
+      if (!operator) throw new HttpError(403, 'FORBIDDEN', 'errors.balanceAdminOnly');
 
       const user = await getLockedUser({ id: userId, role: 'user' }, transaction);
 
@@ -36,7 +36,7 @@ export async function changeUserBalance(userId, input, operatorId) {
           formatMoney(previousLog.changeAmount) !== changeAmount ||
           previousLog.reason !== reason
         ) {
-          throw new HttpError(409, 'OPERATION_CONFLICT', '操作编号已用于不同的余额调整');
+          throw new HttpError(409, 'OPERATION_CONFLICT', 'errors.operationConflict');
         }
         return getPublicBalanceLog(previousLog, user.username, operator.username);
       }

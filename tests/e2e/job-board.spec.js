@@ -5,6 +5,11 @@ const BOARD_PATH = '/api/admin/bull-board';
 const STATUS_PATTERN = '**/api/admin/bull-board/_status';
 const FRAME_SELECTOR = 'iframe[title="Bull Board 后台任务面板"]';
 
+test.beforeEach(async ({ page }) => {
+  // Bull Board's remote font stylesheet can block iframe startup on offline runners.
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+});
+
 async function openBoard(page) {
   await page.goto('/admin/jobs');
   await expect(page.getByRole('region', { name: '后台任务面板', exact: true })).toBeVisible();
@@ -101,21 +106,37 @@ test('administrator operates the native queue panel on desktop and mobile', asyn
   }
 });
 
+test('the native job dashboard follows the workspace language by default', async ({ page }) => {
+  await openBoard(page);
+  await page.getByRole('button', { name: '切换语言' }).click();
+  await page.getByRole('menuitem', { name: 'Русский' }).click();
+  const board = page.frameLocator('iframe');
+  await expect(board.getByPlaceholder('Фильтр очередей', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Сменить язык' }).click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(board.getByPlaceholder('Filter queues', { exact: true })).toBeVisible();
+  await expect(board.getByRole('link', { name: 'background', exact: true }).first()).toBeVisible();
+});
+
 test('a failed iframe document shows an error and retry reloads the panel', async ({ page }) => {
   await page.route(`**${BOARD_PATH}`, (route) =>
     route.fulfill({ status: 503, json: { error: 'ERRORS.INTERNAL_SERVER_ERROR' } }),
   );
   await page.goto('/admin/jobs');
-  const error = page.getByRole('alert').filter({ hasText: '后台任务面板加载失败' });
-  await expect(error).toBeVisible();
+  const error = page.getByRole('main').getByRole('alert');
+  await expect(error).toContainText('后台任务面板加载失败');
   await expect(page.locator(FRAME_SELECTOR)).toHaveCount(0);
 
   await page.unroute(`**${BOARD_PATH}`);
-  await error.getByRole('button', { name: '重试', exact: true }).click();
+  await page.getByRole('button', { name: '切换语言' }).click();
+  await page.getByRole('menuitem', { name: 'English' }).click();
+  await expect(error).toContainText('Could not load the job dashboard');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await error.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(error).toBeHidden();
   await expect(
     page
-      .frameLocator(FRAME_SELECTOR)
+      .frameLocator('iframe[title="Bull Board job dashboard"]')
       .getByRole('link', { name: 'background', exact: true })
       .first(),
   ).toBeVisible();

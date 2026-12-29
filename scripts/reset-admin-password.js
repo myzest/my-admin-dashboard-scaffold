@@ -5,7 +5,9 @@ import { resetAdminPassword } from '../src/modules/users/admin/server.js';
 import { passwordSchema } from '../src/modules/users/server.js';
 import { getDatabase } from '../src/server/database.js';
 import { HttpError } from '../src/server/errors.js';
+import { getTranslator } from '../src/i18n/config.js';
 
+const t = getTranslator();
 const isInteractive = process.stdin.isTTY && process.stdout.isTTY && process.argv.length === 2;
 let database;
 
@@ -20,14 +22,14 @@ try {
     message: '管理员用户名：',
     validate: (value) => {
       const result = loginSchema.shape.username.safeParse(value);
-      return result.success || result.error.issues[0].message;
+      return result.success || t(result.error.issues[0].message);
     },
   });
   const newPassword = await password({
     message: '新密码：',
     validate: (value) => {
       const result = passwordSchema.safeParse(value);
-      return result.success || result.error.issues[0].message;
+      return result.success || t(result.error.issues[0].message);
     },
   });
   await password({
@@ -42,7 +44,7 @@ try {
     console.error('已取消，密码未修改。');
   } else if (error instanceof HttpError) {
     console.error(
-      error.code === 'USER_NOT_FOUND' ? '管理员不存在，未修改任何账号。' : error.message,
+      error.code === 'USER_NOT_FOUND' ? '管理员不存在，未修改任何账号。' : t(error.message),
     );
   } else if (!isInteractive) {
     console.error(error.message);

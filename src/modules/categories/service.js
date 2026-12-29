@@ -7,8 +7,8 @@ import { createOperationLog } from '../operation-logs/server.js';
 
 function rethrowCategoryError(error) {
   if (error instanceof UniqueConstraintError) {
-    throw new HttpError(409, 'DUPLICATE_RECORD', '名称已存在，请使用其他名称', {
-      name: '名称已存在，请使用其他名称',
+    throw new HttpError(409, 'DUPLICATE_RECORD', 'errors.duplicate', {
+      name: 'errors.duplicate',
     });
   }
   throw error;
@@ -53,7 +53,7 @@ export async function updateCategory(id, values, operatorId) {
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
-    if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', '分类不存在');
+    if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'errors.categoryNotFound');
     const before = pick(category, ['name', 'description', 'isEnabled']);
     try {
       await category.update(values, { transaction });
@@ -74,7 +74,7 @@ export function deleteCategory(id, operatorId) {
       transaction,
       lock: transaction.LOCK.UPDATE,
     });
-    if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', '分类不存在');
+    if (!category) throw new HttpError(404, 'CATEGORY_NOT_FOUND', 'errors.categoryNotFound');
     await category.destroy({ transaction });
     await createOperationLog(
       { operatorId, action: 'CATEGORY_DELETED', targetId: id, before: category },

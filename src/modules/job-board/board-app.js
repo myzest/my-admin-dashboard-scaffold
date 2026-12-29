@@ -5,12 +5,14 @@ import { createBullBoard } from '@bull-board/api';
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter';
 import { ExpressAdapter } from '@bull-board/express';
 import { getSessionConfig } from '../../server/config.js';
-import { site } from '../../config/site.js';
+import { getSiteName, site } from '../../config/site.js';
+import { getTranslator } from '../../i18n/config.js';
 import { getJobBoardError, sendJobBoardError } from './errors.js';
 
 const BASE_PATH = '/api/admin/bull-board';
 
-export function createJobBoardApp(queue) {
+export function createJobBoardApp(queue, locale) {
+  const t = getTranslator(locale);
   const requests = new AsyncLocalStorage();
   const app = express();
   const serverAdapter = new ExpressAdapter();
@@ -67,9 +69,9 @@ export function createJobBoardApp(queue) {
     serverAdapter,
     options: {
       uiConfig: {
-        boardTitle: `${site.name} · 后台任务`,
+        boardTitle: `${getSiteName(locale)} · ${t('navigation.jobs')}`,
         ...(site.logo ? { boardLogo: { path: site.logo } } : {}),
-        locale: { lng: 'zh-CN' },
+        locale: { lng: locale },
       },
       handlerHooks: {
         before: ({ route, request }) => {
@@ -88,7 +90,7 @@ export function createJobBoardApp(queue) {
     const failure = getJobBoardError(error, requests.getStore().requestId);
     return {
       status: failure.status,
-      body: { error: 'ERRORS.INTERNAL_SERVER_ERROR', message: failure.message },
+      body: { error: 'ERRORS.INTERNAL_SERVER_ERROR', message: t(failure.message) },
     };
   });
   app.use(BASE_PATH, serverAdapter.getRouter());
