@@ -4,7 +4,13 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "^22.13.0 || >=23.5.0"
+    "node": ">=26.15.1 <27"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26.15.1 <27"
+    }
   },
   "scripts": {
     "dev": "node scripts/start.js dev",
@@ -56,6 +62,7 @@
     "raw-body": "4.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "semver": "6.3.2",
     "sequelize": "6.37.8",
     "swr": "2.5.1",
     "umzug": "3.8.3",

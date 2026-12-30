@@ -28,7 +28,7 @@ async function createFixture(context, { web = '', worker = '', startupTimeoutMs 
     await copyFile(path.join(root, 'scripts', name), path.join(directory, 'scripts', name));
   }
   const write = (name, text) => writeFile(path.join(directory, name), text);
-  await write('package.json', '{"type":"module"}');
+  await copyFile(path.join(root, 'package.json'), path.join(directory, 'package.json'));
   await write(
     '.env.local',
     'DB_HOST=127.0.0.1\nDB_USER=fixture\nDB_PASSWORD=literal\\$suffix\nSESSION_SECRET=fixture-session-secret-at-least-32-characters\nREDIS_URL=redis://127.0.0.1:6379\nJOB_QUEUE_PREFIX=fixture\n',
@@ -142,6 +142,30 @@ test('application commands align environments, signal readiness and stop both se
       }
     });
   }
+});
+
+test('Node.js version pins agree with npm and direct startup', async () => {
+  const read = async (name) => (await readFile(path.join(root, name), 'utf8')).trim();
+  const version = await read('.nvmrc');
+  const { engines, devEngines } = JSON.parse(await read('package.json'));
+  assert.equal(await read('.node-version'), version);
+  assert.equal(engines.node, `>=${version} <27`);
+  assert.deepEqual(devEngines.runtime, { name: 'node', version: engines.node });
+  assert.deepEqual(JSON.parse(await read('package-lock.json')).packages[''].engines, engines);
+});
+
+test('direct startup rejects unsupported Node.js and exits with an IPC listener', async (context) => {
+  const fixture = await createFixture(context);
+  await fixture.write('package.json', '{"type":"module","engines":{"node":"<1"}}');
+  await fixture.write('scripts/supervisor.js', "process.on('message', () => {});");
+  const app = fixture.start('start', {
+    NODE_OPTIONS: '--import=./scripts/supervisor.js',
+    REDIS_URL: 'not-a-redis-url',
+  });
+  await waitUntil(() => app.child.exitCode !== null);
+  assert.equal(app.child.exitCode, 1, app.output());
+  assert.match(app.output(), /Node\.js <1/);
+  assert.doesNotMatch(app.output(), /REDIS_URL|service-started/);
 });
 
 test('configuration errors fail before any child starts', async (context) => {

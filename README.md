@@ -6,11 +6,13 @@
 
 ## 本地启动
 
-需要 Node.js 22.x（至少 22.13）或 >= 23.5、MySQL，以及 Redis 6.2 或更新版本；项目 `.nvmrc` 当前为 26.3.0。MySQL 和 Redis 由外部服务启动，Redis 持久化配置见 [后台任务与定时调度](docs/background-jobs.md#启动)。
+需要 Node.js `>=26.15.1 <27`。`.nvmrc` 和 `.node-version` 指定 Node.js 26.15.1 LTS。使用 nvm 时，在仓库根目录执行 `nvm install`（已安装则执行 `nvm use`）。安装依赖、构建和运行时使用同一版本。旧版 npm 可能只警告，安装时加 `--engine-strict`；遇到 `EBADENGINE` 或 `EBADDEVENGINES`，用 `node -v` 核对报错中的版本要求。
+
+另需 MySQL 和 Redis 6.2 或更新版本，均由外部服务启动。Redis 持久化配置见 [后台任务与定时调度](docs/background-jobs.md#启动)。
 
 ```bash
-npm ci
-cp .env.example .env.local
+npm ci --engine-strict
+test -f .env.local || cp .env.example .env.local
 ```
 
 用数据库管理员创建专用数据库和用户。将示例密码替换成自己的强密码：
@@ -110,7 +112,7 @@ npm run admin:reset-password
 部署使用常驻 Node.js 服务，由服务管理器提供环境变量，MySQL 和持久 Redis 需先就绪。初始账号创建后，运行服务不再需要 `ADMIN_PASSWORD`。
 
 ```bash
-npm ci
+npm ci --engine-strict
 npm run db:setup
 npm run build
 npm run start

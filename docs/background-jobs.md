@@ -31,7 +31,7 @@ JOB_WORKER_CONCURRENCY=1
 安装依赖，按数据库文档完成迁移，并确保 Redis 已启动，再运行项目：
 
 ```bash
-npm ci
+npm ci --engine-strict
 npm run dev
 ```
 

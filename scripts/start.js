@@ -35,4 +35,7 @@ try {
 } catch (error) {
   console.error(`[app] 应用启动或运行失败：${error.message}`);
   process.exitCode = 1;
+} finally {
+  // PM2 的消息监听会让 IPC 保持活跃，导致入口报错后仍显示在线。
+  process.channel?.unref();
 }

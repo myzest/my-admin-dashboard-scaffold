@@ -57,7 +57,9 @@ Web 与 Worker 日志分别带 `[web]`、`[worker]` 前缀，统一入口失败�
 
 ## 宝塔与 PM2
 
-生产使用单实例 `fork`。先准备数据库与持久 Redis，执行 `npm ci` 并填写运行配置，按数据库文档完成首次初始化或发布迁移，再执行 `npm run build`。后续升级仍需先备份、由单个进程迁移，再部署对应代码；见 [数据库迁移](database-migrations.md)。
+生产使用单实例 `fork`。先准备数据库与持久 Redis，执行 `npm ci --engine-strict` 并填写运行配置，按数据库文档完成首次初始化或发布迁移，再执行 `npm run build`。后续升级仍需先备份、由单个进程迁移，再部署对应代码；见 [数据库迁移](database-migrations.md)。
+
+在宝塔中选择与构建时相同的 Node.js 版本。直接执行 `scripts/start.js` 时，入口也会在启动 Web 和 Worker 前校验 `engines.node`，版本不符时直接退出。若 PM2 的 `interpreter` 固定为旧版路径，只在终端执行 `nvm use` 和 `pm2 restart admin-starter --update-env` 不会切换解释器。请先更新解释器并按新配置启动，再用 `pm2 describe admin-starter` 核对 `node.js version`。
 
 仓库提供 `ecosystem.config.cjs`。面板支持导入 PM2 配置时使用该文件；使用服务器 PM2 命令时，在项目目录执行：
 
