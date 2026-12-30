@@ -149,7 +149,7 @@ test('Node.js version pins agree with npm and direct startup', async () => {
   const version = await read('.nvmrc');
   const { engines, devEngines } = JSON.parse(await read('package.json'));
   assert.equal(await read('.node-version'), version);
-  assert.equal(engines.node, `>=${version} <27`);
+  assert.equal(engines.node, `^${version}`);
   assert.deepEqual(devEngines.runtime, { name: 'node', version: engines.node });
   assert.deepEqual(JSON.parse(await read('package-lock.json')).packages[''].engines, engines);
 });
