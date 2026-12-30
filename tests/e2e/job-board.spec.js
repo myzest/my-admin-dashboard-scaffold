@@ -156,8 +156,9 @@ test('a failed status check unloads the panel and retry reconnects it', async ({
     }),
   );
 
-  const failedStatus = page.waitForResponse(STATUS_PATTERN);
-  await page.clock.fastForward(31_000);
+  // Run the short SWR deduplication timer before the 30 s status poll.
+  const failedStatus = page.waitForResponse(STATUS_PATTERN, { timeout: 5000 });
+  await page.clock.runFor(31_000);
   expect((await failedStatus).status()).toBe(503);
   const error = page.getByRole('alert').filter({ hasText: '后台任务服务暂时不可用' });
   await expect(error).toBeVisible();
@@ -187,8 +188,8 @@ test('an expired panel session returns the outer page to login', async ({ page }
     }),
   );
 
-  const expiredStatus = page.waitForResponse(STATUS_PATTERN);
-  await page.clock.fastForward(31_000);
+  const expiredStatus = page.waitForResponse(STATUS_PATTERN, { timeout: 5000 });
+  await page.clock.runFor(31_000);
   expect((await expiredStatus).status()).toBe(401);
   await expect(page).toHaveURL('/login');
   await expect(page.getByRole('region', { name: '登录工作台' })).toBeVisible();

@@ -1,12 +1,12 @@
 import { useTranslations } from 'use-intl';
 import { useId } from 'react';
-import { Alert, Form, Input, Switch } from '@arco-design/web-react';
+import { Form, Input, Switch } from '@arco-design/web-react';
+import RequestError from '@/components/RequestError';
 import ResponsiveModal from '@/components/ResponsiveModal';
 import pick from 'lodash/pick';
 import useFormErrors from '@/components/useFormErrors';
 import { getFieldRules } from '@/components/field-rules';
 import { categorySchema } from './schema';
-import styles from '@/styles/workspace.module.css';
 
 export default function CategoryFormModal({ category, isSaving, error, onSubmit, onCancel }) {
   const t = useTranslations();
@@ -25,9 +25,7 @@ export default function CategoryFormModal({ category, isSaving, error, onSubmit,
       okButtonProps={{ htmlType: 'submit', form: formId }}
       onCancel={onCancel}
     >
-      {error ? (
-        <Alert type="error" content={error.message} role="alert" className={styles.error} />
-      ) : null}
+      <RequestError error={error} />
       <Form
         form={form}
         id={formId}

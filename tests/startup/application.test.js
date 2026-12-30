@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { rm } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
@@ -176,11 +175,8 @@ test(
     await context.test(
       'development serves pages, stops gracefully and cleans its CLI descendants',
       async (subtest) => {
-        const runId = randomUUID();
-        const buildDirectory = getTestBuildDirectory(runId);
-        // Parent cleanup runs after all child application stop hooks, including failed tests.
-        context.after(() => rm(buildDirectory, { recursive: true, force: true }));
-        const app = await startApplication(subtest, { ...env, TEST_RUN_ID: runId }, 'dev');
+        // Next stores dev output in <distDir>/dev, inside the runner's cleanup boundary.
+        const app = await startApplication(subtest, env, 'dev');
         await app.ready();
         assert.equal((await fetch(`${app.url}/login`)).status, 200);
         const job = await queue.add('cleanup-expired-sessions', {}, { jobId: 'development' });
@@ -188,7 +184,7 @@ test(
         assert.equal((await app.stop('SIGINT'))[0], 0, app.output());
         await assert.rejects(fetch(`${app.url}/health`));
 
-        const restarted = await startApplication(subtest, { ...env, TEST_RUN_ID: runId }, 'dev');
+        const restarted = await startApplication(subtest, env, 'dev');
         await restarted.ready();
         const pids = restarted.processes();
         process.kill(pids.web, 'SIGKILL');

@@ -7,12 +7,12 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 export async function createTestRedis(context, { handleSignals = true } = {}) {
-  const directory = await mkdtemp(path.join(tmpdir(), 'admin-starter-redis-'));
   const portServer = createServer();
   portServer.listen(0, '127.0.0.1');
   await once(portServer, 'listening');
   const port = portServer.address().port;
   await new Promise((resolve) => portServer.close(resolve));
+  const directory = await mkdtemp(path.join(tmpdir(), 'admin-starter-redis-'));
   const password = randomUUID();
   let child;
 
@@ -78,15 +78,20 @@ export async function createTestRedis(context, { handleSignals = true } = {}) {
     child.stderr.resume();
   }
 
-  context.after(async () => {
-    await stop();
-    await rm(directory, { recursive: true, force: true });
-    process.off('SIGINT', interrupt);
-    process.off('SIGTERM', interrupt);
-  });
-  function interrupt() {
-    void stop().finally(() => process.exit(1));
+  let cleanupPromise;
+  function cleanup() {
+    cleanupPromise ??= stop()
+      .then(() => rm(directory, { recursive: true, force: true }))
+      .finally(() => {
+        process.off('SIGINT', interrupt);
+        process.off('SIGTERM', interrupt);
+      });
+    return cleanupPromise;
   }
+  function interrupt() {
+    void cleanup().finally(() => process.exit(1));
+  }
+  context.after(cleanup);
   if (handleSignals) {
     process.on('SIGINT', interrupt);
     process.on('SIGTERM', interrupt);

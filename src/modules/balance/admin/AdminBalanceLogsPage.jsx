@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/router';
 import { Button, Input } from '@arco-design/web-react';
 import { IconRefresh } from '@arco-design/web-react/icon';
+import { BALANCE_LOGS_ENDPOINT } from '@/config/admin-log-endpoints';
 import usePaginatedList from '@/lib/usePaginatedList';
 import { AdminLayout } from '@/modules/auth/admin/client';
 import PageHeader from '@/components/PageHeader';
@@ -25,7 +26,7 @@ export default function AdminBalanceLogsPage({ user }) {
   const [previousUserId, setPreviousUserId] = useState(activeUserId);
   const [userId, setUserId] = useState(activeUserId);
   const list = usePaginatedList(
-    '/api/admin/balance-logs',
+    BALANCE_LOGS_ENDPOINT,
     activeUserId ? { userId: activeUserId } : {},
   );
 

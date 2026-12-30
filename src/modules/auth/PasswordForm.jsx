@@ -6,6 +6,7 @@ import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import { changePasswordSchema } from '@/modules/users/client';
 import { getFieldRules } from '@/components/field-rules';
+import { notifySessionChange } from '@/lib/useSessionSync';
 import useSubmit from '@/lib/useSubmit';
 import NewPasswordField from './NewPasswordField';
 import useAuthRequest from './useAuthRequest';
@@ -21,6 +22,7 @@ export default function PasswordForm({ endpoint }) {
 
   const updatePassword = createSubmitHandler(async (values) => {
     await request(endpoint, { method: 'POST', body: values });
+    notifySessionChange();
     await mutate(() => true, undefined, { revalidate: false });
     await router.replace('/login?passwordChanged=1');
   });

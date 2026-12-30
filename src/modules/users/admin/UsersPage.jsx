@@ -2,7 +2,8 @@ import { useTranslations } from 'use-intl';
 import { useState } from 'react';
 import { Button, Input, Message } from '@arco-design/web-react';
 import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
-import { useSWRConfig } from 'swr';
+import { BALANCE_LOGS_ENDPOINT, OPERATION_LOGS_ENDPOINT } from '@/config/admin-log-endpoints';
+import useListCache from '@/lib/useListCache';
 import usePaginatedList from '@/lib/usePaginatedList';
 import useSubmit from '@/lib/useSubmit';
 import ResponsiveModal from '@/components/ResponsiveModal';
@@ -29,15 +30,9 @@ export default function UsersPage({ user }) {
   const [statusUser, setStatusUser] = useState(null);
   const { isSubmitting, error, clearError, createSubmitHandler } = useSubmit();
   const request = useAuthRequest();
-  const { mutate: mutateCache } = useSWRConfig();
+  const balanceLogs = useListCache(BALANCE_LOGS_ENDPOINT);
+  const operationLogs = useListCache(OPERATION_LOGS_ENDPOINT);
   const list = usePaginatedList('/api/admin/users', { search });
-
-  function invalidateLogs(endpoint) {
-    return mutateCache(
-      (key) => typeof key === 'string' && key.startsWith(`${endpoint}?`),
-      undefined,
-    );
-  }
 
   function openEditor(account = null) {
     clearError();
@@ -46,10 +41,12 @@ export default function UsersPage({ user }) {
 
   const saveUser = createSubmitHandler(async (values) => {
     const account = editor.user;
-    await request(account ? `/api/admin/users/${account.id}` : '/api/admin/users', {
+    const saved = await request(account ? `/api/admin/users/${account.id}` : '/api/admin/users', {
       method: account ? 'PUT' : 'POST',
       body: values,
     });
+    await operationLogs.clear();
+    if (account && account.username !== saved.username) await balanceLogs.clear();
     setEditor(null);
     message.success(account ? t('users.updated') : t('users.created'));
     await list.refresh();
@@ -57,8 +54,8 @@ export default function UsersPage({ user }) {
 
   const deleteUser = createSubmitHandler(async () => {
     await request(`/api/admin/users/${deletingUser.id}`, { method: 'DELETE' });
-    await invalidateLogs('/api/admin/balance-logs');
-    await invalidateLogs('/api/admin/operation-logs');
+    await balanceLogs.clear();
+    await operationLogs.clear();
     setDeletingUser(null);
     message.success(t('users.deleted'));
     await list.refresh();
@@ -70,6 +67,7 @@ export default function UsersPage({ user }) {
       method: 'PUT',
       body: { isEnabled },
     });
+    await operationLogs.clear();
     setStatusUser(null);
     message.success(isEnabled ? t('users.statusEnabled') : t('users.statusDisabled'));
     await list.refresh();
@@ -146,7 +144,7 @@ export default function UsersPage({ user }) {
           user={balanceUser}
           onCancel={() => setBalanceUser(null)}
           onSuccess={async () => {
-            await invalidateLogs('/api/admin/balance-logs');
+            await balanceLogs.clear();
             setBalanceUser(null);
             message.success(t('users.balanceAdjusted'));
             await list.refresh();
@@ -157,7 +155,8 @@ export default function UsersPage({ user }) {
         <ResetPasswordModal
           user={resetUser}
           onCancel={() => setResetUser(null)}
-          onSuccess={() => {
+          onSuccess={async () => {
+            await operationLogs.clear();
             setResetUser(null);
             message.success(t('users.passwordReset'));
           }}

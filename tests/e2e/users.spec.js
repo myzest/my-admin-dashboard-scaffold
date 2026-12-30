@@ -349,6 +349,11 @@ test('admin and ordinary users complete registration, balance and account flows'
     await expect(memberPage.getByText('1.2345', { exact: true })).toBeVisible();
 
     const newPassword = `Changed-${randomUUID()}`;
+    const otherTab = await memberContext.newPage();
+    otherTab.on('pageerror', (error) => errors.push(error.message));
+    await otherTab.goto('/user/balance-logs');
+    const oldLog = otherTab.getByRole('row').filter({ hasText: reason });
+    await expect(oldLog).toBeVisible();
     await memberPage.goto('/user/profile');
     const passwordRegion = memberPage.getByRole('region', { name: '修改密码', exact: true });
     await passwordRegion.getByLabel('当前密码', { exact: true }).fill('incorrect-password');
@@ -359,9 +364,13 @@ test('admin and ordinary users complete registration, balance and account flows'
     await passwordRegion.getByLabel('当前密码', { exact: true }).fill(accountPassword);
     await passwordRegion.getByRole('button', { name: '修改密码', exact: true }).click();
     await expect(memberPage).toHaveURL('/login?passwordChanged=1');
+    await expect(otherTab).toHaveURL('/login');
     await login(memberPage, username, newPassword);
     await expect(memberPage).toHaveURL('/user/dashboard');
     await expect(memberPage.getByText('1.2345', { exact: true })).toBeVisible();
+    await expect(otherTab).toHaveURL('/user/dashboard');
+    await otherTab.goto('/user/balance-logs');
+    await expect(oldLog).toBeVisible();
 
     await page.goto('/admin/operation-logs');
     const userHistory = page.getByText(`用户 #${userId}`, { exact: true });
@@ -386,12 +395,20 @@ test('admin and ordinary users complete registration, balance and account flows'
     await login(memberPage, registeredUsername, password);
     await expect(memberPage).toHaveURL('/user/dashboard');
     await expect(memberPage.getByText('0.0000', { exact: true })).toBeVisible();
+    // The cookie now belongs to another ordinary user, so role checks alone cannot help.
+    await expect(otherTab.getByRole('banner')).toContainText('自行注册用户');
+    await expect(otherTab.getByText('暂无余额变动记录。')).toBeVisible();
+    await expect(oldLog).toHaveCount(0);
     await memberPage.getByRole('button', { name: '退出', exact: true }).click();
     await expect(memberPage).toHaveURL('/login');
+    await expect(otherTab).toHaveURL('/login');
 
     // Reuse the same browser context to catch stale role menus and account caches.
     await login(memberPage, process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD);
     await expect(memberPage).toHaveURL('/admin/users');
+    await expect(otherTab).toHaveURL('/admin/users');
+    await expect(otherTab.getByRole('menuitem', { name: '工作台', exact: true })).toHaveCount(0);
+    await otherTab.close();
     await expect(memberPage.getByRole('menuitem', { name: '工作台', exact: true })).toHaveCount(0);
     for (const name of ['用户管理', '分类示例', '系统设置']) {
       await expect(memberPage.getByRole('menuitem', { name, exact: true })).toBeVisible();

@@ -2,6 +2,7 @@ node_modules
 .next
 .agents
 .claude
+.github/modernize/.runtime
 package-lock.json
 .local
 test-results

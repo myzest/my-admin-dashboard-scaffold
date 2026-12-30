@@ -1,6 +1,6 @@
 import { spawn, fork } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { createTestEnvironment, getTestBuildDirectory } from './test-config.js';
@@ -105,17 +105,23 @@ try {
     env.JOB_QUEUE_PREFIX = `web-test-${env.TEST_RUN_ID}`;
   }
   await run(['scripts/database.js', 'setup'], env);
-  if (mode === 'jobs') {
-    await run(['--test', 'tests/jobs/*.test.js'], env);
-  } else {
+  if (mode !== 'jobs') {
     buildDirectory = path.join(root, getTestBuildDirectory(env.TEST_RUN_ID));
     await mkdir(buildDirectory, { recursive: true });
     await run([fileURLToPath(import.meta.resolve('next/dist/bin/next')), 'build'], env);
-    if (mode === 'startup') await run(['--test', 'tests/startup/*.test.js'], env);
   }
 
-  const suites = { jobs: [], startup: [], system: ['integration', 'e2e'] }[mode] ?? [mode];
+  const suites = mode === 'system' ? ['integration', 'e2e'] : [mode];
   for (const suite of suites) {
+    if (suite === 'jobs' || suite === 'startup') {
+      // Run node:test files directly so the Redis owner can finish cleanup on interruption.
+      const directory = path.join(root, 'tests', suite);
+      for (const file of await readdir(directory)) {
+        if (file.endsWith('.test.js')) await run([path.join(directory, file)], env);
+      }
+      continue;
+    }
+
     const server = await startServer(env);
     try {
       const testEnv = { ...env, TEST_BASE_URL: server.baseUrl };

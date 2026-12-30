@@ -17,7 +17,7 @@ export default function ResetPasswordModal({ user, onCancel, onSuccess }) {
 
   const resetPassword = createSubmitHandler(async (values) => {
     await request(`/api/admin/users/${user.id}/password`, { method: 'POST', body: values });
-    onSuccess();
+    await onSuccess();
   });
 
   return (

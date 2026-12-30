@@ -1,7 +1,9 @@
 import { useTranslations } from 'use-intl';
 import { useState } from 'react';
-import { Alert, Button, Input, Message, Space } from '@arco-design/web-react';
+import { Button, Input, Message } from '@arco-design/web-react';
 import { IconPlus, IconRefresh, IconSearch } from '@arco-design/web-react/icon';
+import { OPERATION_LOGS_ENDPOINT } from '@/config/admin-log-endpoints';
+import useListCache from '@/lib/useListCache';
 import usePaginatedList from '@/lib/usePaginatedList';
 import useSubmit from '@/lib/useSubmit';
 import { useAuthRequest } from '@/modules/auth/client';
@@ -24,6 +26,7 @@ export default function CategoriesPage({ user }) {
   const { isSubmitting, error, clearError, createSubmitHandler } = useSubmit();
   const request = useAuthRequest();
   const list = usePaginatedList('/api/admin/categories', { search });
+  const operationLogs = useListCache(OPERATION_LOGS_ENDPOINT);
 
   function openEditor(category = null) {
     clearError();
@@ -41,6 +44,7 @@ export default function CategoriesPage({ user }) {
       method: category ? 'PUT' : 'POST',
       body: values,
     });
+    await operationLogs.clear();
     setEditor(null);
     message.success(category ? t('categories.updated') : t('categories.created'));
     await list.refresh();
@@ -48,6 +52,7 @@ export default function CategoriesPage({ user }) {
 
   const deleteCategory = createSubmitHandler(async () => {
     await request(`/api/admin/categories/${deletingCategory.id}`, { method: 'DELETE' });
+    await operationLogs.clear();
     setDeletingCategory(null);
     message.success(t('categories.deleted'));
     await list.refresh();
@@ -122,12 +127,10 @@ export default function CategoriesPage({ user }) {
         onOk={deleteCategory}
         onCancel={() => setDeletingCategory(null)}
       >
-        <Space direction="vertical" style={{ width: '100%' }}>
-          <p className={styles.description}>
-            {t('categories.deletePrompt', { name: deletingCategory?.name })}
-          </p>
-          {error ? <Alert type="error" content={error.message} role="alert" /> : null}
-        </Space>
+        <p className={styles.description}>
+          {t('categories.deletePrompt', { name: deletingCategory?.name })}
+        </p>
+        <RequestError error={error} />
       </ResponsiveModal>
     </AdminLayout>
   );

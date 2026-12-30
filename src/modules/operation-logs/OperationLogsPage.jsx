@@ -5,6 +5,7 @@ import AdaptiveTable from '@/components/AdaptiveTable';
 import ExpandableText from '@/components/ExpandableText';
 import { IconRefresh } from '@arco-design/web-react/icon';
 import pickBy from 'lodash/pickBy';
+import { OPERATION_LOGS_ENDPOINT } from '@/config/admin-log-endpoints';
 import usePaginatedList from '@/lib/usePaginatedList';
 import { AdminLayout } from '@/modules/auth/admin/client';
 import PageHeader from '@/components/PageHeader';
@@ -82,7 +83,7 @@ export default function OperationLogsPage({ user }) {
 
   const [draftFilters, setDraftFilters] = useState(initialFilters);
   const [filters, setFilters] = useState(initialFilters);
-  const list = usePaginatedList('/api/admin/operation-logs', pickBy(filters));
+  const list = usePaginatedList(OPERATION_LOGS_ENDPOINT, pickBy(filters));
 
   function updateFilter(field, value) {
     setDraftFilters((current) => ({ ...current, [field]: value || '' }));

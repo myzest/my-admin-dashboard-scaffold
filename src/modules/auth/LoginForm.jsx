@@ -5,6 +5,7 @@ import { Alert, Button, Form, Input } from '@arco-design/web-react';
 import { IconLock, IconUser } from '@arco-design/web-react/icon';
 import useSWR from 'swr';
 import { request } from '@/lib/request';
+import { notifySessionChange } from '@/lib/useSessionSync';
 import useSubmit from '@/lib/useSubmit';
 import { getHomePath } from '@/config/access';
 import RequestError from '@/components/RequestError';
@@ -23,6 +24,7 @@ export default function LoginForm() {
 
   const login = createSubmitHandler(async (values) => {
     const result = await request('/api/auth/login', { method: 'POST', body: values });
+    notifySessionChange();
     await router.replace(getHomePath(result.user));
   });
 

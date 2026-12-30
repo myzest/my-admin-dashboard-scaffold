@@ -359,7 +359,8 @@ test('table popups close when their source rows scroll away', async ({ page }) =
 });
 
 test.describe('mobile list filters', () => {
-  test.use({ isMobile: true, hasTouch: true });
+  // Set this before navigation: a blank mobile Firefox page has no viewport meta tag.
+  test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
   const pages = [
     { path: 'users', input: '搜索用户名或显示名称', parameter: 'search' },
@@ -405,7 +406,6 @@ test.describe('mobile list filters', () => {
           },
         });
       });
-      await page.setViewportSize({ width: 390, height: 844 });
       await page.goto(`/admin/${path}`);
       const toggle = page.getByRole('button', { name: /^(收起)?筛选(?:（\d+）)?$/ });
       const field = page.getByRole('textbox', { name: input, exact: true });

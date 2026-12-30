@@ -1,5 +1,14 @@
 # 实施记录
 
+## 跨标签会话与日志回归（2026-12-29）
+
+- 同源标签页共享 Cookie，但不共享页面身份和 SWR 缓存。另一页换号后，旧页曾在原用户的页头下显示新用户的余额日志。现在收到变更通知后卸载旧界面并重新请求当前地址；初始化时核对变更时间，覆盖退出前生成、退出后才到达的页面。服务端鉴权规则不变。
+- 修正管理员写入后快速返回日志仍显示旧数据、分类弹窗本地错误未随语言更新，以及桌面宽度下误显示移动筛选按钮。缓存范围与交互用例见 [UI 布局与公共表格](ui-layout.md)。
+- `test:jobs` 和 `test:startup` 由统一入口逐个执行测试文件，避免中间进程在 Redis 清理完成前退出。开发启动测试使用本次构建目录下的 `dev` 子目录。验证了 `SIGINT`、`SIGTERM` 及中断清理测试本身的场景。
+- macOS、Node.js 26.3.0、MySQL 9.3.0、Redis 7.2.6：通过 59 项单元、12 项迁移、66 项集成、12 项任务和 7 项启动测试。Chromium、桌面 WebKit 和 Firefox 各通过 31 项浏览器测试。生产模式下 110 次 HTTP 检查结果符合预期，Worker 完成 3 次清理任务。未验证真机、其他数据库或线上负载。
+
+开发模式下，Next.js 16.5.3 的 Turbopack 会将 `_clientMiddlewareManifest.js` 作为 JSON 返回，启用 `nosniff` 时 Chromium 会拒绝将其作为脚本执行。最小 Pages Router 示例可复现，开发路由实际读取的 `_devMiddlewareManifest.json` 正常。生产构建返回 JavaScript，登录、页面跳转和退出未出现该告警。保留原有响应头。
+
 ## Next.js 升级与回归（2026-12-29）
 
 - 按 npm 的 `latest` 标签将 `next` 和 `eslint-config-next` 从 `16.4.2` 升至 `16.5.3`，同步锁文件。保留 Pages Router 和 React 19.3.1，不涉及数据库迁移。使用 `npm ci` 全新安装后，首次生产构建通过，不再出现旧版本的 `SecurityFatalError`。

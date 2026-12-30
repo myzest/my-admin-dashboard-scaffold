@@ -1,12 +1,14 @@
 import { useTranslations } from 'use-intl';
 import { Button, Form, Message, Spin, Switch } from '@arco-design/web-react';
 import useSWR from 'swr';
+import { OPERATION_LOGS_ENDPOINT } from '@/config/admin-log-endpoints';
 import { useAuthRequest } from '@/modules/auth/client';
 import { AdminLayout } from '@/modules/auth/admin/client';
 import PageHeader from '@/components/PageHeader';
 import RequestError from '@/components/RequestError';
 import useFormErrors from '@/components/useFormErrors';
 import { getFieldRules } from '@/components/field-rules';
+import useListCache from '@/lib/useListCache';
 import useSubmit from '@/lib/useSubmit';
 import { registrationSettingsSchema } from './schema';
 import styles from '@/styles/workspace.module.css';
@@ -17,6 +19,7 @@ export default function SettingsPage({ user }) {
   const { isSubmitting, error: saveError, createSubmitHandler } = useSubmit();
   const form = useFormErrors(saveError);
   const request = useAuthRequest();
+  const operationLogs = useListCache(OPERATION_LOGS_ENDPOINT);
   const { data, error, isLoading, mutate } = useSWR('/api/admin/settings/registration');
 
   const saveSettings = createSubmitHandler(async (values) => {
@@ -25,6 +28,7 @@ export default function SettingsPage({ user }) {
       body: values,
     });
     await mutate(result, { revalidate: false });
+    await operationLogs.clear();
     message.success(t('settings.saved'));
   });
 

@@ -171,8 +171,22 @@ test('administrator completes CRUD, error recovery, pagination and logout', asyn
     ids.clear();
     await page.getByRole('button', { name: '切换语言' }).click();
     await page.getByRole('menuitem', { name: 'English' }).click();
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-    await expect(page).toHaveURL('/login');
+    // The old profile was rendered before logout, but cannot listen for changes until it loads.
+    const slowTab = await page.context().newPage();
+    await slowTab.route(
+      '**/admin/profile',
+      async (route) => {
+        const profile = await route.fetch();
+        expect(profile.status()).toBe(200);
+        await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+        await expect(page).toHaveURL('/login');
+        await route.fulfill({ response: profile });
+      },
+      { times: 1 },
+    );
+    await slowTab.goto('/admin/profile', { waitUntil: 'commit' });
+    await expect(slowTab).toHaveURL('/login');
+    await slowTab.close();
     await page.goto('/admin/categories');
     await expect(page).toHaveURL('/login');
     await expect(page.getByRole('heading', { name: 'Sign in to your workspace' })).toBeVisible();
