@@ -358,6 +358,94 @@ test('table popups close when their source rows scroll away', async ({ page }) =
   await expect(logs).toBeHidden();
 });
 
+test('operation logs show full changes inline and omit empty descriptions', async ({ page }) => {
+  const description = 'X'.repeat(500);
+  const category = {
+    operatorUsername: 'reviewadmin',
+    targetType: 'category',
+    targetId: 12,
+    createdAt: '2026-12-30T06:32:18.000Z',
+  };
+  const items = [
+    {
+      ...category,
+      id: 2,
+      action: 'CATEGORY_UPDATED',
+      changes: {
+        isEnabled: { before: false, after: true },
+        description: { before: description, after: '' },
+      },
+    },
+    {
+      ...category,
+      id: 1,
+      action: 'CATEGORY_CREATED',
+      changes: {
+        name: { before: null, after: '产品更新' },
+        description: { before: null, after: '' },
+        isEnabled: { before: null, after: false },
+      },
+    },
+  ];
+  await page.route('**/api/admin/operation-logs?*', (route) =>
+    route.fulfill({
+      json: {
+        status: true,
+        data: { items, pagination: { page: 1, pageSize: 10, total: 2 } },
+        error: {},
+      },
+    }),
+  );
+  await page.goto('/admin/operation-logs');
+  const body = page.locator('[data-table-body]');
+  await expect(body.getByText('分类说明', { exact: true })).toHaveCount(1);
+  await expect(body.getByText('已清空')).toBeVisible();
+  await expect(body.getByRole('row').last().getByText('已停用')).toBeVisible();
+  await expect(body.getByRole('button')).toHaveCount(0);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(body.getByRole('group', { name: '变更前' })).toHaveText(['已停用', description]);
+    await expect(body.getByRole('group', { name: '变更后' })).toHaveText(['已启用', '已清空']);
+    const text = body.getByText(description, { exact: true });
+    await expect(text).toBeVisible();
+    expect(await text.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});
+
+test('switching cached operation log filters starts at the newest entry', async ({ page }) => {
+  await page.route('**/api/admin/operation-logs?*', (route) => {
+    const targetId = Number(new URL(route.request().url()).searchParams.get('targetId') || 20);
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      id: targetId * 10 - index,
+      operatorUsername: 'reviewadmin',
+      action: 'USER_UPDATED',
+      targetType: 'user',
+      targetId,
+      changes: { displayName: { before: '原名称', after: '新名称' } },
+      createdAt: '2026-12-30T06:32:18.000Z',
+    }));
+    return route.fulfill({
+      json: {
+        status: true,
+        data: { items, pagination: { page: 1, pageSize: 10, total: items.length } },
+        error: {},
+      },
+    });
+  });
+  await page.goto('/admin/operation-logs');
+  const body = page.locator('[data-table-body]');
+  await expect(body).toContainText('用户 #20');
+  await page.getByLabel('按对象 ID 筛选').fill('12');
+  await page.getByRole('button', { name: '查询', exact: true }).click();
+  await expect(body).toContainText('用户 #12');
+  await body.evaluate((element) => element.scrollTo({ top: 500 }));
+  expect(await body.evaluate((element) => element.scrollTop)).toBe(500);
+  await page.getByRole('button', { name: '重置', exact: true }).click();
+  await expect(body).toContainText('用户 #20');
+  await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
 test.describe('mobile list filters', () => {
   // Set this before navigation: a blank mobile Firefox page has no viewport meta tag.
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });

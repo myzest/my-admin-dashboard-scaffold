@@ -1,20 +1,17 @@
 .filters {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.filter {
-  width: 160px;
+@media (min-width: 768px) {
+  .filter {
+    flex: 1 1 110px;
+    max-width: 160px;
+  }
 }
 
-@media (max-width: 767px) {
-  .filters {
-    flex-basis: 100%;
-  }
-
-  .filter {
-    width: 100%;
-  }
+.table [data-table-body] {
+  container-type: inline-size;
+  border-block: 1px solid var(--app-border);
 }

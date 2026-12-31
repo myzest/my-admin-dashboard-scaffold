@@ -29,8 +29,6 @@
     "more": "More",
     "on": "On",
     "off": "Off",
-    "yes": "Yes",
-    "no": "No",
     "time": "Time",
     "operator": "Operator",
     "user": "User",
@@ -164,12 +162,13 @@
     "saved": "Registration settings saved"
   },
   "operationLogs": {
-    "action": "Action",
-    "target": "Target",
     "deletedUser": "Deleted user",
-    "summary": "Changes",
-    "cleared": "Account, related logs and sessions removed",
-    "change": "{field}: {before} → {after}",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "cleared": "Cleared",
+    "on": "Open",
+    "off": "Closed",
     "list": "Activity log entries",
     "filterAction": "Filter by action",
     "allActions": "All actions",
@@ -182,7 +181,7 @@
     "registration": "Change registration setting",
     "category": "Category",
     "description": "Category description",
-    "registrationField": "Registration open"
+    "registrationField": "Registration"
   },
   "jobs": {
     "frame": "Bull Board job dashboard",

@@ -20,8 +20,8 @@ export const OPERATION_TARGET_KEYS = {
 export const OPERATION_FIELD_KEYS = {
   username: 'common.username',
   displayName: 'common.displayName',
-  isEnabled: 'categories.enabled',
   name: 'categories.name',
+  isEnabled: 'categories.enabled',
   description: 'operationLogs.description',
   allowRegistration: 'operationLogs.registrationField',
 };

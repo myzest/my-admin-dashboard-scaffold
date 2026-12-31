@@ -120,15 +120,16 @@ test('administrator completes CRUD, error recovery, pagination and logout', asyn
     await expect(categoryLogs).toHaveCount(3);
     const createdLog = categoryLogs.filter({ hasText: '创建分类' });
     await expect(createdLog).toContainText(process.env.ADMIN_USERNAME);
-    await expect(createdLog).toContainText(`分类名称：— → ${name}`);
+    await expect(createdLog.getByText(name, { exact: true })).toBeVisible();
+    await expect(createdLog.getByText('变更前')).toHaveCount(0);
     const updatedLog = categoryLogs.filter({ hasText: '编辑分类' });
-    await expect(updatedLog).toContainText(
-      '分类说明：发布产品更新与使用说明。 → 已更新的分类说明。',
-    );
-    await expect(updatedLog).toContainText('启用状态：是 → 否');
-    await expect(categoryLogs.filter({ hasText: '删除分类' })).toContainText(
-      `分类名称：${name} → —`,
-    );
+    await expect(updatedLog.getByText('分类名称')).toHaveCount(0);
+    await expect(updatedLog.getByText('发布产品更新与使用说明。')).toBeVisible();
+    await expect(updatedLog.getByText('已更新的分类说明。')).toBeVisible();
+    await expect(updatedLog).toContainText(/已启用.*已停用/);
+    const deletedLog = categoryLogs.filter({ hasText: '删除分类' });
+    await expect(deletedLog.getByText(name, { exact: true })).toBeVisible();
+    await expect(deletedLog.getByText('变更后')).toHaveCount(0);
     await page.screenshot({ path: '.local/screenshots/operation-logs.png', fullPage: true });
 
     await logsRegion.getByRole('combobox', { name: '按操作动作筛选' }).click();
