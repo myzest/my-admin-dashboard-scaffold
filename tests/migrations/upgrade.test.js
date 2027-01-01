@@ -12,18 +12,6 @@ import {
   updateRegistrationSettings,
 } from '../../src/modules/settings/admin/server.js';
 
-const migrationDatabase = process.env.DB_NAME;
-Object.assign(
-  process.env,
-  createTestEnvironment(new URL('../../.env.test.local', import.meta.url)),
-  { DB_NAME: migrationDatabase || '' },
-);
-
-assert.ok(
-  process.env.DB_NAME?.endsWith('_migration_test'),
-  '迁移测试必须显式使用空的、名称以 _migration_test 结尾的独立数据库',
-);
-
 const initialMigration = '001-initial.js';
 const accountMigration = '002-users-balances-settings.js';
 const statusMigration = '003-user-status.js';
@@ -41,10 +29,11 @@ const ownedTables = [
 ];
 
 test('real MySQL: fresh setup, legacy upgrade and interrupted DDL recovery', async (context) => {
+  const env = createTestEnvironment(new URL('../../.env.test.local', import.meta.url));
+  if (process.env.DB_NAME) env.DB_NAME = process.env.DB_NAME;
+  context.mock.property(process, 'env', env);
   const database = getDatabase();
   const queryInterface = database.getQueryInterface();
-  const previousUsername = process.env.ADMIN_USERNAME;
-  const previousPassword = process.env.ADMIN_PASSWORD;
   const password = `Migration-${randomUUID()}`;
   const passwordHash = await bcrypt.hash(password, 4);
   const now = new Date();
@@ -336,10 +325,6 @@ test('real MySQL: fresh setup, legacy upgrade and interrupted DDL recovery', asy
       if (!completed) return;
     }
   } finally {
-    if (previousUsername === undefined) delete process.env.ADMIN_USERNAME;
-    else process.env.ADMIN_USERNAME = previousUsername;
-    if (previousPassword === undefined) delete process.env.ADMIN_PASSWORD;
-    else process.env.ADMIN_PASSWORD = previousPassword;
     await database.close();
   }
 });

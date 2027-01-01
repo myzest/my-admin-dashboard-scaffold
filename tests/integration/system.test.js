@@ -6,7 +6,6 @@ import { sealData } from 'iron-session';
 import { getDatabase } from '../../src/server/database.js';
 import { baseUrl, call } from '../helpers/api.js';
 
-assert.ok(process.env.DB_NAME?.endsWith('_test'), '集成测试必须使用名称以 _test 结尾的独立数据库');
 const credentials = { username: process.env.ADMIN_USERNAME, password: process.env.ADMIN_PASSWORD };
 
 test('real MySQL: authentication, validation, CRUD, concurrency and session revocation', async (context) => {

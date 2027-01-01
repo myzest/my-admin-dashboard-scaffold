@@ -8,7 +8,6 @@
 
 - 删除固定 Origin 校验及 `APP_ORIGIN` 配置；会话 Cookie 显式使用 `secure: false`，保留 `HttpOnly` 和 `SameSite=Lax`。
 - 将数据库与会话配置拆开。迁移只需数据库配置，首次 seed 还需初始账号输入；应用启动继续校验数据库配置和 `SESSION_SECRET`。
-- 当时的测试入口已废弃；当前由隔离入口启动应用并获取随机端口，不接受外部 `TEST_BASE_URL`。
 - 移除全局输入框焦点轮廓，在布局自有控件上保留局部焦点样式；删除两处冗余 `Form.useForm()` 和 logout 无效 401 分支。
 - 列表查询忽略额外字段，继续校验已定义参数；清理 `.gitignore` 旧规则。
 

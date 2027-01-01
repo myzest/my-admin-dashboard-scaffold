@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { getTestBuildDirectory, restoreTestConfig } from './scripts/test-config.js';
+import nextEnv from '@next/env';
+import { getTestBuildDirectory } from './scripts/test-config.js';
 
-if (process.env.TEST_RUN_ID) restoreTestConfig();
+// 受管测试用启动进程传入的环境，避免 Next 再从 .env.local 展开密码中的 $。
+if (process.env.TEST_RUN_ID) nextEnv.resetEnv();
 
 const nextConfig = {
   distDir: process.env.TEST_RUN_ID ? getTestBuildDirectory(process.env.TEST_RUN_ID) : '.next',

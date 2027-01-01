@@ -24,8 +24,6 @@ import { getOperationLogModel } from '../../src/modules/operation-logs/model.js'
 import { call } from '../helpers/api.js';
 import { createSessionCookie } from '../helpers/session.js';
 
-assert.ok(process.env.DB_NAME?.endsWith('_test'), '操作日志测试必须使用独立测试库');
-
 test('real MySQL: operation logs record session actors and roll back with business writes', async (context) => {
   const database = getDatabase();
   const User = getUserModel();

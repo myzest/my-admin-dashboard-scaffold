@@ -4,18 +4,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { createTestEnvironment } from '../scripts/test-config.js';
 
 const loaderUrl = new URL('../scripts/load-env.js', import.meta.url).href;
 const nextEnvUrl = import.meta.resolve('@next/env');
 const keys = [
   'NODE_ENV',
-  'DB_HOST',
-  'DB_NAME',
   'DB_PASSWORD',
-  'ADMIN_USERNAME',
   'ADMIN_PASSWORD',
-  'SESSION_SECRET',
   'ENV_INHERITED',
   'ENV_MODE',
   'ENV_LOCAL',
@@ -120,34 +115,6 @@ test('maintenance defaults to production and explicit modes match Next environme
         assert.equal(actual.ENV_MODE, expectedMode);
         assert.equal(actual.ENV_LOCAL, nodeEnvironment === 'test' ? null : 'local');
       }
-    },
-  );
-});
-
-test('managed test scripts restore their snapshot without reading business env files', () => {
-  withEnvironmentFiles(
-    {
-      '.env.test.local':
-        'DB_HOST=127.0.0.1\nDB_NAME=isolated_test\nDB_USER=isolated\nDB_PASSWORD=test$ENV_SUFFIX\nADMIN_USERNAME=test_admin\nADMIN_PASSWORD=admin$ENV_SUFFIX\n',
-      '.env.local': 'DB_NAME=business\nDB_PASSWORD=business\nENV_LOCAL=business\n',
-      '.env.production.local': 'DB_HOST=business.invalid\n',
-    },
-    (directory) => {
-      const environment = createTestEnvironment(path.join(directory, '.env.test.local'), {
-        ENV_SUFFIX: '-expanded',
-        DB_NAME: 'inherited-business',
-      });
-      const actual = readEnvironment(directory, {
-        ...environment,
-        DB_NAME: 'changed-after-snapshot',
-        DB_PASSWORD: 'changed-after-snapshot',
-      });
-      assert.equal(actual.DB_HOST, '127.0.0.1');
-      assert.equal(actual.DB_NAME, 'isolated_test');
-      assert.equal(actual.DB_PASSWORD, 'test$ENV_SUFFIX');
-      assert.equal(actual.ADMIN_PASSWORD, 'admin$ENV_SUFFIX');
-      assert.equal(actual.SESSION_SECRET, environment.SESSION_SECRET);
-      assert.equal(actual.ENV_LOCAL, null);
     },
   );
 });

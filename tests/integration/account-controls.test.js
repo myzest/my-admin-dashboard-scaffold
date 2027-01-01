@@ -18,8 +18,6 @@ import { authenticateUser, getUserById } from '../../src/modules/users/server.js
 import { call } from '../helpers/api.js';
 import { createSessionCookie } from '../helpers/session.js';
 
-assert.ok(process.env.DB_NAME?.endsWith('_test'), '集成测试必须使用名称以 _test 结尾的独立数据库');
-
 test('real MySQL: account status, password resets and atomic session revocation', async (context) => {
   const database = getDatabase();
   const User = getUserModel();

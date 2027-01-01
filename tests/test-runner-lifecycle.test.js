@@ -25,7 +25,6 @@ test('an application crash fails the runner and stops its tests before cleaning 
     for (const name of ['test.js', 'test-config.js']) {
       copyFileSync(path.join(root, 'scripts', name), path.join(directory, 'scripts', name));
     }
-    symlinkSync(path.join(root, 'src'), path.join(directory, 'src'), 'dir');
     for (const name of ['dotenv', 'zod']) {
       symlinkSync(
         path.join(root, 'node_modules', name),
@@ -35,10 +34,7 @@ test('an application crash fails the runner and stops its tests before cleaning 
     }
     const write = (name, contents) => writeFileSync(path.join(directory, name), contents);
     write('package.json', '{"type":"module"}');
-    write(
-      '.env.test.local',
-      'DB_HOST=127.0.0.1\nDB_NAME=fixture_test\nDB_USER=fixture\nDB_PASSWORD=\nADMIN_USERNAME=admin\nADMIN_PASSWORD=123456\n',
-    );
+    write('.env.test.local', 'DB_NAME=fixture\n');
     // Keep the real runner and Node test subprocesses; no database or build is needed.
     write('scripts/database.js', 'process.exit(0);');
     write(

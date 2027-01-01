@@ -202,22 +202,22 @@ npm run format:check
 npm test
 ```
 
-集成和浏览器测试统一通过隔离启动入口运行。先创建并授权一个专用 MySQL 测试库，库名只使用字母、数字和下划线，并以 `_test` 结尾；不要使用业务库。然后创建测试配置：
+集成和浏览器测试使用独立的 MySQL 测试库。创建并授权后，准备测试配置：
 
 ```bash
-cp .env.test.example .env.test.local
+test -f .env.test.local || cp .env.test.example .env.test.local
 ```
 
-在 `.env.test.local` 中填写测试数据库连接和测试管理员账号密码。`DB_PASSWORD` 必须显式填写，允许留空；`DB_PORT`、`DB_POOL_MAX` 可使用示例默认值。此独立配置使用 `dotenv.parse` 解析，不展开环境变量，字面 `$` 直接填写，不写 `\$`。测试配置不读取或回退到 `.env.local`，也不接收额外配置字段；不要把业务配置直接复制过来。
+在 `.env.test.local` 中填写测试库连接（`DB_*`）和测试管理员账号密码（`ADMIN_*`）。密码里的 `$` 直接填写。
 
 ```bash
 npx playwright install chromium
 npm run test:system
 ```
 
-入口自动执行测试库迁移和管理员初始化，在 `.local/test-build-<UUID>` 独立构建，生成临时会话密钥，并启动监听本机随机端口的应用。Web 测试要求 `redis-server` 在 `PATH` 中，自动使用随机认证、随机端口和前缀的专用 Redis，完成后清理。应用与测试使用启动时固定的同一份数据库配置；密码中的 `$` 按字面值保留，不受 Next.js 环境变量展开影响。地址由本次应用进程返回，不使用外部 `TEST_BASE_URL`，也不会连接已经运行的开发服务。无需手动执行 `db:setup`、构建或启动应用。
+入口自动执行测试库迁移和管理员初始化，在 `.local/test-build-<UUID>` 独立构建，生成临时会话密钥，并启动监听本机随机端口的应用。Web 测试要求 `redis-server` 在 `PATH` 中，自动使用随机认证、随机端口和前缀的专用 Redis，完成后清理。
 
-`test:system` 依次运行集成和浏览器测试，中间自动重启应用清空进程内登录额度。只跑其中一套时使用 `npm run test:integration` 或 `npm run test:e2e`，它们也走同一入口。直接运行集成测试文件或 `playwright test` 会拒绝未受管理的目标。
+`test:system` 依次运行集成和浏览器测试，中间自动重启应用清空进程内登录额度。只跑其中一套时使用 `npm run test:integration` 或 `npm run test:e2e`。
 
 统一启动和后台队列另有专项验证，使用同一份独立测试库配置，并要求 `redis-server` 在 `PATH` 中；每次自动启动专用临时 Redis：
 

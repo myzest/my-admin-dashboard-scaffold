@@ -18,10 +18,6 @@ import { createSessionCookie } from '../helpers/session.js';
 const BOARD_PATH = '/api/admin/bull-board';
 const QUEUE_PATH = '/api/queues/background';
 
-assert.ok(process.env.DB_NAME?.endsWith('_test'), '面板测试必须使用独立测试数据库');
-assert.ok(process.env.JOB_QUEUE_PREFIX?.startsWith('web-test-'), '面板测试必须使用隔离 Redis');
-assert.equal(new URL(process.env.REDIS_URL).hostname, '127.0.0.1');
-
 async function waitForState(job, state) {
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {

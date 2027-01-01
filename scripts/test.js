@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { createTestEnvironment, getTestBuildDirectory } from './test-config.js';
+import { createTestEnvironment, getManagedTestUrl, getTestBuildDirectory } from './test-config.js';
 import { createTestRedis } from '../tests/helpers/redis.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -83,7 +83,7 @@ async function startServer(env) {
     child.once('error', onError);
     child.on('message', onMessage);
   });
-  return { child, baseUrl: `http://127.0.0.1:${port}` };
+  return { child, port };
 }
 
 try {
@@ -124,8 +124,8 @@ try {
 
     const server = await startServer(env);
     try {
-      const testEnv = { ...env, TEST_BASE_URL: server.baseUrl };
-      console.log(`运行 ${suite}：${server.baseUrl}，数据库 ${env.DB_NAME}`);
+      const testEnv = { ...env, TEST_PORT: server.port };
+      console.log(`运行 ${suite}：${getManagedTestUrl(testEnv)}，数据库 ${env.DB_NAME}`);
       if (suite === 'integration') {
         await run(['--test', 'tests/integration/*.test.js'], testEnv, server.child);
       } else {

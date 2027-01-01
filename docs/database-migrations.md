@@ -61,12 +61,10 @@ MySQL 的 DDL 会自动提交，不能把迁移失败当作已全部回滚。迁
 
 ## 验证迁移
 
-先按 README 的“验证”填写 `.env.test.local`。迁移测试使用其中的测试数据库连接和账号配置，不读取业务 `.env.local`，也不继承终端中的其他 `DB_*` 配置。
-
-在同一个测试 MySQL 实例创建并授权一个空的专用数据库，名字以 `_migration_test` 结尾，然后显式指定目标库：
+先按 README 的“验证”填写 `.env.test.local`。迁移测试需要空库；如果测试库已有表，可在同一实例另建并授权一个空库，用 `DB_NAME` 指定它：
 
 ```bash
-DB_NAME=admin_starter_migration_test node --test tests/migrations/upgrade.test.js
+DB_NAME=admin_migration node --test tests/migrations/upgrade.test.js
 ```
 
 测试覆盖全新初始化、已有账号/会话/分类保留、重复执行不重置余额，以及多处 DDL 提交后中断重试。非空库会拒绝执行；成功用例清理自己的表，失败用例保留现场供排查。

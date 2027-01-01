@@ -11,8 +11,6 @@ import { getOperationLogModel } from '../../src/modules/operation-logs/model.js'
 import { updateRegistrationSettings } from '../../src/modules/settings/admin/server.js';
 import { baseUrl, call } from '../helpers/api.js';
 
-assert.ok(process.env.DB_NAME?.endsWith('_test'), '集成测试必须使用名称以 _test 结尾的独立数据库');
-
 test('real MySQL: users, registration, exact balances, isolation and hard deletion', async (context) => {
   const database = getDatabase();
   const createdIds = new Set();

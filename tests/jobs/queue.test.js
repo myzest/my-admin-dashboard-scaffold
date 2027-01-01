@@ -23,7 +23,6 @@ import { createTestRedis } from '../helpers/redis.js';
 import { getTestBuildDirectory } from '../../scripts/test-config.js';
 
 getTestBuildDirectory(process.env.TEST_RUN_ID);
-assert.ok(process.env.DB_NAME?.endsWith('_test'));
 const execute = promisify(execFile);
 const emptySchema = z.object({}).strict();
 

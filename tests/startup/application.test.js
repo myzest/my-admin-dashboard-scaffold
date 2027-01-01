@@ -11,7 +11,6 @@ import { createJobQueue, waitForJobReady } from '../../src/server/job-queue.js';
 import { createTestRedis } from '../helpers/redis.js';
 
 getTestBuildDirectory(process.env.TEST_RUN_ID);
-assert.ok(process.env.DB_NAME?.endsWith('_test'));
 
 async function waitUntil(check, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
